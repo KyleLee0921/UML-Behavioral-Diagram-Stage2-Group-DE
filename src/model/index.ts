@@ -14,7 +14,10 @@ export {
   removeElement,
   addEdge,
   addNode,
+  captureLocalLayouts,
+  getRegionDisplayMode,
   moveNode,
+  setRegionDisplayMode,
   toggleRegionCollapse,
   updateEdgeWaypoints,
 } from './graphModel';

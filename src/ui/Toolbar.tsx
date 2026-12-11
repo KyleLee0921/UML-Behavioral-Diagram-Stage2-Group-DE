@@ -27,6 +27,11 @@ export interface ToolbarProps {
   onModeChange: (mode: Mode) => void;
   onElementChange: (element: ElementChoice) => void;
   onDirectionChange: (direction: LayoutDirection) => void;
+  hierarchyDepth: 1 | 2 | 3;
+  onHierarchyDepthChange: (depth: 1 | 2 | 3) => void;
+  focusedSubmachine: boolean;
+  showExternalConnections: boolean;
+  onToggleExternalConnections: () => void;
 }
 
 export function Toolbar(props: ToolbarProps) {
@@ -144,6 +149,31 @@ export function Toolbar(props: ToolbarProps) {
         <button type="button" onClick={props.onFitView} disabled={!props.hasDocument}>
           Fit to View
         </button>
+      </div>
+
+      <div className="toolbar-group" role="group" aria-label="階層深度">
+        {([1, 2, 3] as const).map((depth) => (
+          <button
+            key={depth}
+            type="button"
+            aria-pressed={props.hierarchyDepth === depth}
+            onClick={() => props.onHierarchyDepthChange(depth)}
+            disabled={!props.hasDocument}
+            title={`顯示至第 ${depth} 層階層（快捷鍵 ${depth}）`}
+          >
+            Depth {depth}
+          </button>
+        ))}
+        {props.focusedSubmachine && (
+          <button
+            type="button"
+            aria-pressed={props.showExternalConnections}
+            onClick={props.onToggleExternalConnections}
+            title="切換獨立視窗中的外部連線佔位節點"
+          >
+            {props.showExternalConnections ? 'Hide External Connections' : 'Show External Connections'}
+          </button>
+        )}
       </div>
     </nav>
   );

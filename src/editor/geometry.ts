@@ -1,5 +1,12 @@
 /** Pure drawing geometry: no React, no document mutation. */
-import type { Point, VisibleEdge, VisibleGraph, VisibleNode, VisibleRegion } from '../types/graph';
+import {
+  MAX_DIAGRAM_ZOOM,
+  type Point,
+  type VisibleEdge,
+  type VisibleGraph,
+  type VisibleNode,
+  type VisibleRegion,
+} from '../types/graph';
 import {
   clampPointToBarOutline,
   clipToUmlOutline,
@@ -35,7 +42,7 @@ export interface DrawnEdge {
 }
 
 const MIN_FIT_SCALE = 0.02;
-const MAX_SCALE = 4;
+const MAX_SCALE = MAX_DIAGRAM_ZOOM;
 const SELF_LOOP_HEIGHT = 36;
 
 // (x, y) is the top-left corner for states and regions, and for a collapsed
@@ -226,4 +233,38 @@ export function nearestSegmentIndex(points: Point[], point: Point): number {
     }
   }
   return best;
+}
+
+/** Distance from `point` to the rectangular outline of `box`. */
+export function distanceToBoxBoundary(box: Box, point: Point): number {
+  const tl = { x: box.x, y: box.y };
+  const tr = { x: box.x + box.width, y: box.y };
+  const br = { x: box.x + box.width, y: box.y + box.height };
+  const bl = { x: box.x, y: box.y + box.height };
+  return Math.min(
+    distanceToSegment(point, tl, tr),
+    distanceToSegment(point, tr, br),
+    distanceToSegment(point, br, bl),
+    distanceToSegment(point, bl, tl),
+  );
+}
+
+/** Finds the closest visible composite region boundary within `tolerance` world units. */
+export function nearestRegionBoundary(
+  regions: VisibleRegion[],
+  point: Point,
+  tolerance: number,
+): VisibleRegion | null {
+  let nearest: VisibleRegion | null = null;
+  let nearestDistance = tolerance;
+  for (const region of regions) {
+    if (region.role === 'orthogonal-region') continue;
+    if (region.displayMode === 'compact' || region.displayMode === 'collapsed') continue;
+    const distance = distanceToBoxBoundary(region, point);
+    if (distance <= nearestDistance) {
+      nearest = region;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
 }

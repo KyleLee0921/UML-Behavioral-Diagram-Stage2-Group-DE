@@ -32,7 +32,7 @@ export type UmlShapeKind =
   | PseudostateKind;
 
 export interface ClipShape extends RectBox {
-  kind?: 'state' | 'collapsed-region';
+  kind?: 'state' | 'collapsed-region' | 'compact-region' | 'boundary-proxy' | 'external-placeholder';
   radius?: number;
   umlKind?: UmlVertexKind;
   pseudostateKind?: PseudostateKind;
@@ -202,7 +202,7 @@ export function formatCompartmentLines(entity: {
 }
 
 export function resolveShapeKind(entity: {
-  kind?: 'state' | 'collapsed-region';
+  kind?: 'state' | 'collapsed-region' | 'compact-region' | 'boundary-proxy' | 'external-placeholder';
   umlKind?: UmlVertexKind;
   pseudostateKind?: PseudostateKind;
   role?: RegionRole;

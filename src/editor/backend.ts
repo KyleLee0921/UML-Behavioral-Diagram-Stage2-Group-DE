@@ -11,8 +11,10 @@ import type {
   LayoutOptions,
   LayoutResult,
   Point,
+  ProjectionOptions,
   StateMachineDocument,
   StateNode,
+  SubmachineDisplayMode,
   TransitionEdge,
   VisibleGraph,
 } from '../types/graph';
@@ -22,12 +24,14 @@ export interface Backend {
   importExternalGraph: (rawJson: unknown) => StateMachineDocument;
   exportDocument: (doc: StateMachineDocument) => string;
   loadSavedDocument: (rawJson: string | unknown) => StateMachineDocument;
-  projectVisibleGraph: (doc: StateMachineDocument) => VisibleGraph;
+  projectVisibleGraph: (doc: StateMachineDocument, options?: ProjectionOptions) => VisibleGraph;
   moveNode: (doc: StateMachineDocument, nodeId: string, x: number, y: number) => StateMachineDocument;
   updateEdgeWaypoints: (doc: StateMachineDocument, edgeId: string, waypoints: Point[]) => StateMachineDocument;
   addNode: (doc: StateMachineDocument, node: Omit<StateNode, 'isUserCreated'>) => StateMachineDocument;
   addEdge: (doc: StateMachineDocument, edge: Omit<TransitionEdge, 'isUserCreated'>) => StateMachineDocument;
   toggleRegionCollapse: (doc: StateMachineDocument, regionId: string, collapsed?: boolean) => StateMachineDocument;
+  setRegionDisplayMode: (doc: StateMachineDocument, regionId: string, mode: SubmachineDisplayMode) => StateMachineDocument;
+  captureLocalLayouts: (doc: StateMachineDocument) => StateMachineDocument;
   addRegion: typeof model.addRegion;
   updateNodeProperties: typeof model.updateNodeProperties;
   updateEdgeProperties: typeof model.updateEdgeProperties;

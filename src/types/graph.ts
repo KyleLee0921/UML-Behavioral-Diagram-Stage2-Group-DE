@@ -49,6 +49,38 @@ export interface SubmachineReference {
 
 export type RegionRole = 'composite' | 'orthogonal-region';
 
+export type SubmachineDisplayMode = 'expanded' | 'collapsed' | 'faded' | 'hidden' | 'compact';
+
+export interface LocalLayoutSnapshot {
+  version: 1;
+  nodes: Record<string, { x: number; y: number; width: number; height: number }>;
+  regions: Record<string, { x: number; y: number; width: number; height: number }>;
+  transitions: Record<string, Point[]>;
+}
+
+/** Zoom limit allows recursively compacted states to become readable. */
+export const MAX_DIAGRAM_ZOOM = 4096;
+
+export interface DiagramViewport {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export interface DiagramViewState {
+  viewport: DiagramViewport;
+  hierarchyDepth: 1 | 2 | 3;
+  focusedSubmachineId?: string;
+  showExternalConnections: boolean;
+  displayOverrides: Record<string, SubmachineDisplayMode>;
+}
+
+export interface PresentationState {
+  version: 1;
+  views: Record<string, DiagramViewState>;
+  activeViewId?: string;
+}
+
 export interface UmlDiagnostic {
   code: string;
   severity: 'error' | 'warning';
@@ -92,6 +124,8 @@ export interface TransitionEdge {
 
 export interface RegionNode {
   id: string;
+  /** Stable submachine identity (defaults to `id` in legacy documents). */
+  submachineId?: string;
   label?: string;
   parentId: string | null;
   x: number;
@@ -99,6 +133,9 @@ export interface RegionNode {
   width: number;
   height: number;
   collapsed: boolean;
+  /** Hierarchical navigation display mode (synchronized with legacy `collapsed`). */
+  displayMode?: SubmachineDisplayMode;
+  localLayout?: LocalLayoutSnapshot;
   /** Position of the circular proxy node when collapsed; defaults to region center. */
   collapsedPosition?: Point;
   /** Radius of the circular proxy node when collapsed. */
@@ -125,6 +162,8 @@ export interface StateMachineDocument {
   nodes: StateNode[];
   edges: TransitionEdge[];
   regions: RegionNode[];
+  /** Optional additive presentation and multi-window navigation state (DE). */
+  presentation?: PresentationState;
   metadata?: Record<string, unknown>;
   meta?: StateMachineMeta;
 }
@@ -149,7 +188,7 @@ export interface ExternalEdgeInput extends Pick<TransitionEdge, 'triggers' | 'gu
   label?: string;
 }
 
-export interface ExternalRegionInput extends Pick<RegionNode, 'role' | 'behaviors' | 'internalTransitions' | 'anonymous' | 'separatorSegments'> {
+export interface ExternalRegionInput extends Pick<RegionNode, 'role' | 'behaviors' | 'internalTransitions' | 'anonymous' | 'separatorSegments' | 'submachineId' | 'displayMode'> {
   id: string;
   label?: string;
   parent?: string | null;
@@ -169,7 +208,7 @@ export interface ExternalGraphInput {
 export interface VisibleNode {
   id: string;
   label?: string;
-  kind: 'state' | 'collapsed-region';
+  kind: 'state' | 'collapsed-region' | 'compact-region' | 'boundary-proxy' | 'external-placeholder';
   x: number;
   y: number;
   width: number;
@@ -184,6 +223,17 @@ export interface VisibleNode {
   submachine?: SubmachineReference;
   internalTransitions?: InternalTransition[];
   anonymous?: boolean;
+  displayMode?: SubmachineDisplayMode;
+  opacity?: number;
+  /** Display coordinates = model coordinates * scale + (x, y). */
+  coordinateTransform?: { scale: number; x: number; y: number };
+  external?: {
+    originalExternalStateId: string;
+    originalTransitionId: string;
+    internalEndpointId: string;
+    direction: 'incoming' | 'outgoing';
+    containingSubmachineId: string;
+  };
 }
 
 export interface VisibleEdge {
@@ -204,6 +254,9 @@ export interface VisibleEdge {
   sourceText?: string;
   sourceInteractionId?: string;
   labelOffset?: Point;
+  opacity?: number;
+  isPeripheral?: boolean;
+  coordinateTransform?: { scale: number; x: number; y: number };
 }
 
 export interface VisibleRegion {
@@ -219,12 +272,22 @@ export interface VisibleRegion {
   internalTransitions?: InternalTransition[];
   anonymous?: boolean;
   separatorSegments?: [Point, Point][];
+  displayMode?: SubmachineDisplayMode;
+  opacity?: number;
+  coordinateTransform?: { scale: number; x: number; y: number };
 }
 
 export interface VisibleGraph {
   nodes: VisibleNode[];
   edges: VisibleEdge[];
   regions: VisibleRegion[];
+}
+
+export interface ProjectionOptions {
+  hierarchyDepth?: 1 | 2 | 3;
+  displayOverrides?: Record<string, SubmachineDisplayMode>;
+  focusedSubmachineId?: string;
+  showExternalConnections?: boolean;
 }
 
 /** Layout Engine options & result contracts (Member B). */

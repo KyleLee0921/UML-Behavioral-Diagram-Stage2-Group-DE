@@ -9,12 +9,13 @@ import { openExternalGraph, openSavedDocument } from '../../src/editor/session';
 import type { ExternalGraphInput } from '../../src/types/graph';
 
 describe('Full A + B + C End-to-End Integration', () => {
-  it('auto-discovers all 8 Group M and UML fixtures with the real backend', () => {
+  it('auto-discovers all Group M, DE, and UML fixtures with the real backend', () => {
     expect(presets.map((p) => p.name).sort()).toEqual([
       'cycles-feedback.json',
       'high-crossing.json',
       'linear-branch.json',
       'nested-regions.json',
+      'order-processing-3-level.json',
       'uml-nested-orthogonal.smd.json',
       'uml-orthogonal.smd.json',
       'uml-pseudostates.smd.json',

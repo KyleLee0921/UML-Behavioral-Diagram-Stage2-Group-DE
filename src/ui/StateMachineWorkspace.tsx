@@ -19,10 +19,23 @@ import {
   type OpenedDocument,
 } from '../editor/session';
 import { useDiagramInteraction } from '../editor/useDiagramInteraction';
+import {
+  defaultView,
+  DOCUMENT_STORAGE_PREFIX,
+  documentForSave,
+  makeSubmachineWindowUrl,
+  parseStoredView,
+  persistSharedDocument,
+  persistWindowView,
+  readWindowBootstrap,
+  VIEW_STORAGE_PREFIX,
+  type WindowBootstrap,
+} from '../editor/windowSession';
 import type { DiagramWorkspaceHandle } from '../shared/diagramContract';
 import { downloadFile } from '../shared/download';
 import type { LayoutComparison, LayoutDirection, LayoutMetrics, StateMachineDocument } from '../types/graph';
 import { DiagnosticsPanel } from './DiagnosticsPanel';
+import { DisplayMenu } from './DisplayMenu';
 import { ELEMENT_OPTIONS } from './elementOptions';
 import { Inspector } from './Inspector';
 import { MetricsPanel } from './MetricsPanel';
@@ -40,9 +53,23 @@ const DEFAULT_PRESET_INDEX = Math.max(
   presets.findIndex((p) => p.name.includes('uml-nested-orthogonal')),
 );
 
+function initBootstrap(): WindowBootstrap {
+  if (typeof window === 'undefined') {
+    return {
+      sessionId: 'ssr',
+      viewId: 'main-ssr',
+      document: null,
+      view: defaultView(),
+      hasStoredView: false,
+    };
+  }
+  return readWindowBootstrap(window.location.search, window.localStorage);
+}
+
 export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMachineWorkspaceProps>(
   function StateMachineWorkspace({ isActive = true }, ref) {
-    const [doc, setDoc] = useState<StateMachineDocument | null>(null);
+    const [bootstrap] = useState<WindowBootstrap>(initBootstrap);
+    const [doc, setDocState] = useState<StateMachineDocument | null>(bootstrap.document);
     const [docName, setDocName] = useState<string>(presets[DEFAULT_PRESET_INDEX]?.name ?? 'state-machine');
     const [selectedPreset, setSelectedPreset] = useState<number>(DEFAULT_PRESET_INDEX);
     const [comparison, setComparison] = useState<LayoutComparison | null>(null);
@@ -52,9 +79,82 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
     const [savedList, setSavedList] = useState<SavedStateMachineEntry[]>([]);
 
     const notify = useCallback((text: string) => setStatus({ text, isError: false }), []);
-    const editor = useDiagramInteraction(doc, setDoc, notify, direction, isActive);
+
+    const setDoc = useCallback(
+      (next: StateMachineDocument) => {
+        setDocState(next);
+        if (typeof window !== 'undefined') {
+          try {
+            persistSharedDocument(window.localStorage, bootstrap.sessionId, next);
+          } catch {
+            // Storage may be unavailable or full
+          }
+        }
+      },
+      [bootstrap.sessionId],
+    );
+
+    const persistView = useCallback(
+      (view: WindowBootstrap['view']) => {
+        if (typeof window !== 'undefined') {
+          try {
+            persistWindowView(window.localStorage, bootstrap.sessionId, bootstrap.viewId, view);
+          } catch {
+            // Ignore storage restrictions
+          }
+        }
+      },
+      [bootstrap.sessionId, bootstrap.viewId],
+    );
+
+    const openSubmachine = useCallback(
+      (regionId: string) => {
+        if (typeof window === 'undefined') return;
+        if (doc) setDoc(doc);
+        const childViewId = `view-${globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)}`;
+        const url = makeSubmachineWindowUrl(window.location.href, bootstrap.sessionId, childViewId, regionId);
+        window.open(url, '_blank', 'popup,width=1120,height=780,noopener,noreferrer');
+      },
+      [bootstrap.sessionId, doc, setDoc],
+    );
+
+    const editor = useDiagramInteraction(doc, setDoc, notify, direction, isActive, {
+      initialView: bootstrap.view,
+      focusedSubmachineId: bootstrap.focusedSubmachineId,
+      persistView,
+      onOpenSubmachine: openSubmachine,
+    });
     const lastMetrics = useRef<LayoutMetrics | null>(null);
     const didInit = useRef(false);
+
+    useEffect(() => {
+      if (typeof window === 'undefined') return;
+      const url = new URL(window.location.href);
+      let changed = false;
+      if (!url.searchParams.has('smdDoc')) {
+        url.searchParams.set('smdDoc', bootstrap.sessionId);
+        changed = true;
+      }
+      if (!url.searchParams.has('smdView')) {
+        url.searchParams.set('smdView', bootstrap.viewId);
+        changed = true;
+      }
+      if (changed) window.history.replaceState(window.history.state, '', url);
+    }, [bootstrap.sessionId, bootstrap.viewId]);
+
+    useEffect(() => {
+      if (typeof window === 'undefined') return;
+      const onStorage = (event: StorageEvent) => {
+        if (event.key !== `${DOCUMENT_STORAGE_PREFIX}${bootstrap.sessionId}` || !event.newValue) return;
+        try {
+          setDocState(backend.loadSavedDocument(event.newValue));
+        } catch {
+          // Ignore malformed cross-window updates
+        }
+      };
+      window.addEventListener('storage', onStorage);
+      return () => window.removeEventListener('storage', onStorage);
+    }, [bootstrap.sessionId]);
 
     const metrics = useMemo(() => {
       if (!doc) {
@@ -83,7 +183,16 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           if (nextName) setDocName(sanitizeDiagramName(nextName));
           setComparison(opened.comparison);
           editor.reset();
-          requestAnimationFrame(() => editor.fitToView(opened.doc));
+          const pres = opened.doc.presentation;
+          const savedView =
+            pres?.views[bootstrap.viewId] ??
+            (pres?.activeViewId ? pres.views[pres.activeViewId] : undefined) ??
+            (pres ? Object.values(pres.views)[0] : undefined);
+          const nextView = savedView ?? defaultView();
+          editor.setViewState(nextView);
+          if (!savedView) {
+            requestAnimationFrame(() => editor.fitToView(opened.doc, nextView));
+          }
           notify(opened.notice ?? `${action}完成。`);
         } catch (error) {
           fail(action, error);
@@ -126,8 +235,19 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
     useEffect(() => {
       if (didInit.current) return;
       didInit.current = true;
+      if (bootstrap.document) {
+        if (bootstrap.focusedSubmachineId && !bootstrap.hasStoredView) {
+          requestAnimationFrame(() => editor.fitToView(bootstrap.document!, bootstrap.view));
+        }
+        notify(
+          bootstrap.focusedSubmachineId
+            ? `已開啟子機視窗：${bootstrap.focusedSubmachineId}`
+            : '已載入共享狀態機文件。',
+        );
+        return;
+      }
       loadPreset(DEFAULT_PRESET_INDEX);
-    }, [loadPreset]);
+    }, [bootstrap, editor, loadPreset, notify]);
 
     // Refit nicely when returning to an active tab after resize/load
     useEffect(() => {
@@ -207,8 +327,24 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
 
     const save = () => {
       if (!doc) return;
+      const otherViews: Record<string, typeof editor.viewState> = {};
+      if (typeof window !== 'undefined') {
+        const prefix = `${VIEW_STORAGE_PREFIX}${bootstrap.sessionId}:`;
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const key = window.localStorage.key(i);
+          if (!key?.startsWith(prefix)) continue;
+          try {
+            const view = parseStoredView(JSON.parse(window.localStorage.getItem(key) ?? 'null'), doc);
+            if (view) otherViews[key.slice(prefix.length)] = view;
+          } catch {
+            // Ignore malformed views from sibling windows
+          }
+        }
+      }
+      otherViews[bootstrap.viewId] = editor.viewState;
+      const withPresentation = documentForSave(doc, otherViews, bootstrap.viewId);
       const filename = `${sanitizeDiagramName(docName) || SAVE_FILE_NAME.replace('.json', '')}.json`;
-      downloadFile(filename, backend.exportDocument(doc), 'application/json');
+      downloadFile(filename, backend.exportDocument(withPresentation), 'application/json');
       notify(`已匯出 ${filename}。`);
     };
 
@@ -262,6 +398,11 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           onModeChange={editor.setMode}
           onElementChange={editor.setElement}
           onDirectionChange={setDirection}
+          hierarchyDepth={editor.viewState.hierarchyDepth}
+          onHierarchyDepthChange={editor.setHierarchyDepth}
+          focusedSubmachine={Boolean(editor.focusedSubmachineId)}
+          showExternalConnections={editor.showExternalConnections}
+          onToggleExternalConnections={editor.toggleExternalConnections}
         />
         <main className="app-main">
           <section className="canvas-area">
@@ -275,13 +416,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
               handlers={editor.handlers}
             />
             {!doc && <p className="canvas-hint">載入範例或匯入外部 JSON 開始</p>}
-            {editor.menu && (
-              <div className="context-menu" role="menu" style={{ left: editor.menu.x, top: editor.menu.y }}>
-                <button type="button" role="menuitem" onClick={editor.runMenuAction}>
-                  {editor.menu.collapse ? 'Collapse Region' : 'Expand Region'}
-                </button>
-              </div>
-            )}
+            {editor.menu && <DisplayMenu menu={editor.menu} onAction={editor.runMenuAction} />}
           </section>
           <div className="side-panel">
             <section className="panel-card">

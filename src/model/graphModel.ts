@@ -13,6 +13,7 @@ import type {
   RegionNode,
   StateMachineDocument,
   StateNode,
+  SubmachineDisplayMode,
   TransitionEdge,
 } from '../types/graph';
 
@@ -117,7 +118,7 @@ export function moveNode(doc: StateMachineDocument, nodeId: string, x: number, y
     return next;
   }
 
-  const collapsedRegion = next.regions.find((r) => r.id === nodeId && r.collapsed);
+  const collapsedRegion = next.regions.find((r) => r.id === nodeId);
   if (collapsedRegion) {
     const { width, height } = proxySize(collapsedRegion);
     collapsedRegion.collapsedPosition = { x: x + width / 2, y: y + height / 2 };
@@ -211,8 +212,10 @@ export function toggleRegionCollapse(
     throw new Error(`Region not found: ${regionId}`);
   }
 
-  const targetState = collapsed !== undefined ? collapsed : !region.collapsed;
+  const targetState = collapsed !== undefined ? collapsed : getRegionDisplayMode(region) !== 'collapsed';
+  const targetMode: SubmachineDisplayMode = targetState ? 'collapsed' : 'expanded';
   region.collapsed = targetState;
+  region.displayMode = targetMode;
 
   if (targetState) {
     if (!region.collapsedPosition) {
@@ -227,6 +230,83 @@ export function toggleRegionCollapse(
   }
 
   return next;
+}
+
+export function getRegionDisplayMode(
+  region: Pick<RegionNode, 'collapsed' | 'displayMode'>,
+): SubmachineDisplayMode {
+  return region.displayMode ?? (region.collapsed ? 'collapsed' : 'expanded');
+}
+
+export function setRegionDisplayMode(
+  doc: StateMachineDocument,
+  regionId: string,
+  mode: SubmachineDisplayMode,
+): StateMachineDocument {
+  const next = cloneDocument(doc);
+  const region = next.regions.find((r) => r.id === regionId);
+  if (!region) throw new Error(`Region not found: ${regionId}`);
+  region.displayMode = mode;
+  region.collapsed = mode === 'collapsed';
+  if (mode === 'collapsed' || mode === 'compact') {
+    if (!region.collapsedPosition) {
+      region.collapsedPosition = {
+        x: region.x + region.width / 2,
+        y: region.y + region.height / 2,
+      };
+    }
+    if (region.collapsedRadius === undefined) {
+      region.collapsedRadius = DEFAULT_COLLAPSED_RADIUS;
+    }
+  }
+  return next;
+}
+
+export function captureLocalLayouts(doc: StateMachineDocument): StateMachineDocument {
+  const regionsById = new Map(doc.regions.map((r) => [r.id, r]));
+  const nodeById = new Map(doc.nodes.map((n) => [n.id, n]));
+  const isInside = (candidateId: string | null, rootId: string): boolean => {
+    let cur = candidateId;
+    const seen = new Set<string>();
+    while (cur && !seen.has(cur)) {
+      if (cur === rootId) return true;
+      seen.add(cur);
+      cur = regionsById.get(cur)?.parentId ?? null;
+    }
+    return false;
+  };
+  return {
+    ...doc,
+    regions: doc.regions.map((region) => {
+      const nodes = Object.fromEntries(
+        doc.nodes
+          .filter((n) => isInside(n.regionId, region.id))
+          .map((n) => [n.id, { x: n.x - region.x, y: n.y - region.y, width: n.width, height: n.height }]),
+      );
+      const regions = Object.fromEntries(
+        doc.regions
+          .filter((child) => child.id !== region.id && isInside(child.parentId, region.id))
+          .map((child) => [
+            child.id,
+            { x: child.x - region.x, y: child.y - region.y, width: child.width, height: child.height },
+          ]),
+      );
+      const transitions = Object.fromEntries(
+        doc.edges
+          .filter((e) => {
+            const src = nodeById.get(e.source);
+            const tgt = nodeById.get(e.target);
+            return Boolean(src && tgt && isInside(src.regionId, region.id) && isInside(tgt.regionId, region.id));
+          })
+          .map((e) => [e.id, e.waypoints.map((p) => ({ x: p.x - region.x, y: p.y - region.y }))]),
+      );
+      return {
+        ...region,
+        submachineId: region.submachineId ?? region.id,
+        localLayout: { version: 1 as const, nodes, regions, transitions },
+      };
+    }),
+  };
 }
 
 export function addRegion(

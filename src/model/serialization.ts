@@ -1,6 +1,16 @@
 import { importSmd } from './smdAdapter';
 import { nodeFields, regionFields, edgeFields, point as parsePoint } from './umlFields';
-import type { RegionNode, StateMachineDocument, StateNode, TransitionEdge } from '../types/graph';
+import {
+  MAX_DIAGRAM_ZOOM,
+  type DiagramViewState,
+  type LocalLayoutSnapshot,
+  type PresentationState,
+  type RegionNode,
+  type StateMachineDocument,
+  type StateNode,
+  type SubmachineDisplayMode,
+  type TransitionEdge,
+} from '../types/graph';
 
 const DEFAULT_NODE_WIDTH = 120;
 const DEFAULT_NODE_HEIGHT = 50;
@@ -12,6 +22,113 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+const DISPLAY_MODES: readonly SubmachineDisplayMode[] = ['expanded', 'collapsed', 'faded', 'hidden', 'compact'];
+
+function parseDisplayMode(value: unknown, context: string): SubmachineDisplayMode | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || !DISPLAY_MODES.includes(value as SubmachineDisplayMode)) {
+    throw new Error(`Invalid displayMode in ${context}`);
+  }
+  return value as SubmachineDisplayMode;
+}
+
+function parseLocalLayout(raw: unknown, regionId: string): LocalLayoutSnapshot | undefined {
+  if (raw === undefined) return undefined;
+  if (!isRecord(raw) || raw.version !== 1 || !isRecord(raw.nodes) || !isRecord(raw.regions)) {
+    return undefined;
+  }
+  const rawTransitions = isRecord(raw.transitions)
+    ? raw.transitions
+    : isRecord(raw.edgeWaypoints)
+      ? raw.edgeWaypoints
+      : {};
+  const parseBoxes = (obj: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(obj).map(([id, b]) => {
+        if (
+          !isRecord(b) ||
+          !isFiniteNumber(b.x) ||
+          !isFiniteNumber(b.y) ||
+          !isFiniteNumber(b.width) ||
+          !isFiniteNumber(b.height)
+        ) {
+          throw new Error(`Invalid localLayout box ${id} in region ${regionId}`);
+        }
+        return [id, { x: b.x, y: b.y, width: b.width, height: b.height }];
+      }),
+    );
+  const transitions = Object.fromEntries(
+    Object.entries(rawTransitions).map(([id, pts]) => {
+      if (!Array.isArray(pts)) throw new Error(`Invalid localLayout transitions ${id} in region ${regionId}`);
+      return [id, pts.map((p, idx) => parsePoint(p, `localLayout ${regionId}.${id}[${idx}]`))];
+    }),
+  );
+  return { version: 1, nodes: parseBoxes(raw.nodes), regions: parseBoxes(raw.regions), transitions };
+}
+
+function parsePresentation(
+  raw: unknown,
+  regionIds: Set<string>,
+  submachineIds: Set<string>,
+): PresentationState | undefined {
+  if (raw === undefined) return undefined;
+  if (!isRecord(raw) || raw.version !== 1) return undefined;
+  const rawViews = isRecord(raw.views) ? raw.views : isRecord(raw.windows) ? raw.windows : null;
+  if (!rawViews) return undefined;
+  const views: Record<string, DiagramViewState> = {};
+  for (const [viewId, value] of Object.entries(rawViews)) {
+    if (
+      !isRecord(value) ||
+      !isRecord(value.viewport) ||
+      !isFiniteNumber(value.viewport.x) ||
+      !isFiniteNumber(value.viewport.y) ||
+      !isFiniteNumber(value.viewport.scale) ||
+      value.viewport.scale <= 0 ||
+      value.viewport.scale > MAX_DIAGRAM_ZOOM
+    ) {
+      continue;
+    }
+    if (value.hierarchyDepth !== 1 && value.hierarchyDepth !== 2 && value.hierarchyDepth !== 3) continue;
+    const rawFocus =
+      typeof value.focusedSubmachineId === 'string'
+        ? value.focusedSubmachineId
+        : typeof value.focusRegionId === 'string'
+          ? value.focusRegionId
+          : undefined;
+    const focusedSubmachineId = rawFocus && regionIds.has(rawFocus) ? rawFocus : undefined;
+    const rawOverrides = isRecord(value.displayOverrides)
+      ? value.displayOverrides
+      : isRecord(value.modeOverrides)
+        ? value.modeOverrides
+        : {};
+    const displayOverrides: Record<string, SubmachineDisplayMode> = {};
+    for (const [id, mode] of Object.entries(rawOverrides)) {
+      if (!regionIds.has(id) && !submachineIds.has(id)) continue;
+      const parsed = parseDisplayMode(mode, `presentation.${viewId}.${id}`);
+      if (parsed) displayOverrides[id] = parsed;
+    }
+    views[viewId] = {
+      viewport: { x: value.viewport.x, y: value.viewport.y, scale: value.viewport.scale },
+      hierarchyDepth: value.hierarchyDepth,
+      ...(focusedSubmachineId ? { focusedSubmachineId } : {}),
+      showExternalConnections:
+        typeof value.showExternalConnections === 'boolean' ? value.showExternalConnections : true,
+      displayOverrides,
+    };
+  }
+  const activeKey =
+    typeof raw.activeViewId === 'string'
+      ? raw.activeViewId
+      : typeof raw.activeWindowId === 'string'
+        ? raw.activeWindowId
+        : undefined;
+  return {
+    version: 1,
+    views,
+    ...(activeKey && Object.hasOwn(views, activeKey) ? { activeViewId: activeKey } : {}),
+  };
 }
 
 function assertNoRegionCycles(regions: RegionNode[]): void {
@@ -278,9 +395,12 @@ export function loadSavedDocument(rawJson: string | unknown): StateMachineDocume
     }
 
     const parentId = typeof r.parentId === 'string' ? r.parentId : null;
+    const displayMode = parseDisplayMode(r.displayMode, `region ${r.id}`);
+    const localLayout = parseLocalLayout(r.localLayout, r.id);
     return {
       ...regionFields(r),
       id: r.id,
+      ...(typeof r.submachineId === 'string' && r.submachineId ? { submachineId: r.submachineId } : {}),
       label: typeof r.label === 'string' ? r.label : undefined,
       parentId,
       x: r.x,
@@ -288,6 +408,8 @@ export function loadSavedDocument(rawJson: string | unknown): StateMachineDocume
       width: r.width,
       height: r.height,
       collapsed: r.collapsed,
+      ...(displayMode ? { displayMode } : {}),
+      ...(localLayout ? { localLayout } : {}),
       collapsedPosition: r.collapsedPosition
         ? parsePoint(r.collapsedPosition, `region ${r.id}.collapsedPosition`)
         : undefined,
@@ -379,12 +501,20 @@ export function loadSavedDocument(rawJson: string | unknown): StateMachineDocume
     };
   });
 
+  const submachineIds = new Set(regions.map((r) => r.submachineId ?? r.id));
+  const presentation = parsePresentation(
+    parsed.presentation ?? parsed.navigation,
+    regionIds,
+    submachineIds,
+  );
+
   return {
     schemaVersion: parsed.schemaVersion,
     layoutApplied: true,
     nodes,
     edges,
     regions,
+    ...(presentation ? { presentation } : {}),
     metadata: isRecord(parsed.metadata) ? structuredClone(parsed.metadata) : undefined,
     ...(isRecord(parsed.meta) ? { meta: structuredClone(parsed.meta) as StateMachineDocument['meta'] } : {}),
   };

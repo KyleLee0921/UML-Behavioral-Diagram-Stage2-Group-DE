@@ -46,6 +46,7 @@ export function DiagramCanvas({
     <svg
       ref={svgRef}
       className={`diagram-canvas mode-${mode}`}
+      tabIndex={0}
       onPointerDown={handlers.onBackgroundPointerDown}
       onContextMenu={handlers.onBackgroundContextMenu}
     >

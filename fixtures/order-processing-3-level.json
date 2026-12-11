@@ -1,0 +1,52 @@
+{
+  "metadata": {
+    "name": "Order Processing (3-Level Hierarchy with Multi-Boundary Transitions)",
+    "description": "Demonstrates 3 levels of nested submachines (ProcessOrder -> Payment -> Settlement) with 3 incoming and 3 outgoing boundary transitions."
+  },
+  "nodes": [
+    { "id": "idle", "label": "Idle" },
+    { "id": "retry_queue", "label": "RetryQueue" },
+    { "id": "validate", "label": "Validate" },
+    { "id": "calculate", "label": "Calculate" },
+    { "id": "authorize", "label": "Authorize" },
+    { "id": "transfer", "label": "Transfer" },
+    { "id": "complete", "label": "Complete" },
+    { "id": "shipped", "label": "Shipped" },
+    { "id": "cancelled", "label": "Cancelled" }
+  ],
+  "edges": [
+    { "id": "in_order", "source": "idle", "target": "validate", "label": "submit" },
+    { "id": "in_express", "source": "idle", "target": "calculate", "label": "express" },
+    { "id": "in_retry", "source": "retry_queue", "target": "authorize", "label": "retry_pay" },
+    { "id": "e_val_calc", "source": "validate", "target": "calculate", "label": "ok" },
+    { "id": "e_calc_auth", "source": "calculate", "target": "authorize", "label": "invoice" },
+    { "id": "e_auth_tx", "source": "authorize", "target": "transfer", "label": "approved" },
+    { "id": "e_tx_done", "source": "transfer", "target": "complete", "label": "settled" },
+    { "id": "out_ship", "source": "complete", "target": "shipped", "label": "dispatch" },
+    { "id": "out_cancel_val", "source": "validate", "target": "cancelled", "label": "invalid" },
+    { "id": "out_cancel_auth", "source": "authorize", "target": "cancelled", "label": "declined" }
+  ],
+  "regions": [
+    {
+      "id": "process_order",
+      "submachineId": "SM-PROCESS-ORDER",
+      "label": "ProcessOrder",
+      "parent": null,
+      "children": ["validate", "complete", "payment"]
+    },
+    {
+      "id": "payment",
+      "submachineId": "SM-PAYMENT",
+      "label": "Payment",
+      "parent": "process_order",
+      "children": ["calculate", "settlement"]
+    },
+    {
+      "id": "settlement",
+      "submachineId": "SM-SETTLEMENT",
+      "label": "Settlement",
+      "parent": "payment",
+      "children": ["authorize", "transfer"]
+    }
+  ]
+}

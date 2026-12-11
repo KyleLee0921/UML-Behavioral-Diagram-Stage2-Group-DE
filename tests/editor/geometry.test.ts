@@ -8,7 +8,7 @@ import {
   screenToWorld,
   zoomAt,
 } from '../../src/editor/geometry';
-import type { VisibleNode, VisibleRegion } from '../../src/types/graph';
+import { MAX_DIAGRAM_ZOOM, type VisibleNode, type VisibleRegion } from '../../src/types/graph';
 
 const box: VisibleNode = { id: 'n', kind: 'state', x: 0, y: 0, width: 100, height: 40, regionId: null };
 const circle: VisibleNode = {
@@ -96,7 +96,7 @@ describe('viewport', () => {
     const anchor = { x: 200, y: 100 };
     const zoomed = zoomAt(view, anchor, 2);
     expect(screenToWorld(zoomed, anchor)).toEqual(screenToWorld(view, anchor));
-    expect(zoomAt(view, anchor, 100).scale).toBe(4);
+    expect(zoomAt(view, anchor, 10000).scale).toBe(MAX_DIAGRAM_ZOOM);
     expect(zoomAt(view, anchor, 0.001).scale).toBe(0.02);
   });
 

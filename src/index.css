@@ -111,6 +111,16 @@ button:disabled {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
+.context-menu-header {
+  padding: 0.25rem 0.6rem;
+  margin-bottom: 0.2rem;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
 .context-menu button {
   display: block;
   width: 100%;
