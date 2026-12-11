@@ -10,6 +10,7 @@ import type {
   StateBehaviors,
   StateMachineDocument,
   StateNode,
+  SubmachineDisplayMode,
   TransitionEdge,
 } from '../types/graph';
 import { VERTEX_OPTIONS, vertexChoiceOf, vertexFields } from './elementOptions';
@@ -19,6 +20,7 @@ export interface InspectorProps {
   selection: Selection | null;
   direction: LayoutDirection;
   onChange: (doc: StateMachineDocument) => void;
+  regionMode?: (id: string) => SubmachineDisplayMode | undefined;
   onToggleCollapse: (regionId: string, collapsed: boolean) => void;
   /** Absent where elements cannot be removed. */
   onDelete?: (kind: ElementKind, id: string) => void;
@@ -280,9 +282,11 @@ function RegionForm({
   direction,
   onChange,
   onToggleCollapse,
+  regionMode,
   onDelete,
 }: InspectorProps & { doc: StateMachineDocument; region: RegionNode }) {
   const set = (patch: Parameters<typeof updateRegion>[2]) => onChange(updateRegion(doc, region.id, patch));
+  const mode = regionMode?.(region.id) ?? (region.collapsed ? 'collapsed' : 'expanded');
   const orthogonal = region.role === 'orthogonal-region';
   // A state that already has parallel regions stays a composite state.
   const split = doc.regions.some((item) => item.parentId === region.id && item.role === 'orthogonal-region');
@@ -303,10 +307,10 @@ function RegionForm({
       {!orthogonal && (
         <>
           <div className="inspector-actions">
-            <button type="button" onClick={() => onToggleCollapse(region.id, !region.collapsed)}>
-              {region.collapsed ? '展開' : '收合'}
+            <button type="button" onClick={() => onToggleCollapse(region.id, mode === 'expanded')}>
+              {mode === 'expanded' ? '收合' : '展開'}
             </button>
-            {!region.collapsed && (
+            {mode === 'expanded' && (
               <button type="button" onClick={() => onChange(addOrthogonalRegion(doc, region.id, direction).doc)}>
                 新增正交區域
               </button>

@@ -13,6 +13,7 @@ import type {
   StateNode,
   TransitionEdge,
   UmlVertexKind,
+  VisibleNode,
 } from '../types/graph';
 
 export interface RectBox {
@@ -32,7 +33,8 @@ export type UmlShapeKind =
   | PseudostateKind;
 
 export interface ClipShape extends RectBox {
-  kind?: 'state' | 'collapsed-region';
+  kind?: VisibleNode['kind'];
+  rectangularProxy?: boolean;
   radius?: number;
   umlKind?: UmlVertexKind;
   pseudostateKind?: PseudostateKind;
@@ -202,13 +204,14 @@ export function formatCompartmentLines(entity: {
 }
 
 export function resolveShapeKind(entity: {
-  kind?: 'state' | 'collapsed-region';
+  kind?: VisibleNode['kind'];
+  rectangularProxy?: boolean;
   umlKind?: UmlVertexKind;
   pseudostateKind?: PseudostateKind;
   role?: RegionRole;
   isComposite?: boolean;
 }): UmlShapeKind {
-  if (entity.kind === 'collapsed-region') return 'collapsed-region';
+  if (entity.kind === 'collapsed-region' && !entity.rectangularProxy) return 'collapsed-region';
   if (entity.role === 'orthogonal-region') return 'orthogonal-region';
   if (entity.role === 'composite' || entity.isComposite) return 'composite';
   if (entity.umlKind === 'pseudostate') return entity.pseudostateKind ?? 'initial';

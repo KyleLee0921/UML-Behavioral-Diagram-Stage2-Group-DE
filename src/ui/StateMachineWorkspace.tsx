@@ -18,10 +18,17 @@ import {
   trackLatestRequest,
   type OpenedDocument,
 } from '../editor/session';
+import {
+  collectViews, defaultView, documentForSave, DOCUMENT_STORAGE_PREFIX, getBrowserStorage,
+  makeSubmachineWindowUrl, newId, persistSharedDocument, persistWindowView, readWindowBootstrap,
+  sanitizeView,
+} from '../editor/windowSession';
 import { useDiagramInteraction } from '../editor/useDiagramInteraction';
 import type { DiagramWorkspaceHandle } from '../shared/diagramContract';
 import { downloadFile } from '../shared/download';
-import type { LayoutComparison, LayoutDirection, LayoutMetrics, StateMachineDocument } from '../types/graph';
+import type { DiagramViewState, LayoutComparison, LayoutDirection, LayoutMetrics, StateMachineDocument } from '../types/graph';
+import { DisplayMenu } from './DisplayMenu';
+import { Hierarchy } from './Hierarchy';
 import { DiagnosticsPanel } from './DiagnosticsPanel';
 import { ELEMENT_OPTIONS } from './elementOptions';
 import { Inspector } from './Inspector';
@@ -42,8 +49,16 @@ const DEFAULT_PRESET_INDEX = Math.max(
 
 export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMachineWorkspaceProps>(
   function StateMachineWorkspace({ isActive = true }, ref) {
-    const [doc, setDoc] = useState<StateMachineDocument | null>(null);
-    const [docName, setDocName] = useState<string>(presets[DEFAULT_PRESET_INDEX]?.name ?? 'state-machine');
+    const [storage] = useState(getBrowserStorage);
+    const [initial] = useState(() => readWindowBootstrap(typeof window === 'undefined' ? '' : window.location.search, storage));
+    const [session, setSession] = useState({ id: initial.sessionId, viewId: initial.viewId });
+    const [doc, setDocState] = useState(initial.document);
+    const dirty = useRef(false);
+    const setDoc = useCallback((next: StateMachineDocument) => {
+      dirty.current = true;
+      setDocState(next);
+    }, []);
+    const [docName, setDocName] = useState<string>(initial.document?.meta?.name ?? presets[DEFAULT_PRESET_INDEX]?.name ?? 'state-machine');
     const [selectedPreset, setSelectedPreset] = useState<number>(DEFAULT_PRESET_INDEX);
     const [comparison, setComparison] = useState<LayoutComparison | null>(null);
     const [status, setStatus] = useState({ text: '載入狀態機範例中…', isError: false });
@@ -52,7 +67,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
     const [savedList, setSavedList] = useState<SavedStateMachineEntry[]>([]);
 
     const notify = useCallback((text: string) => setStatus({ text, isError: false }), []);
-    const editor = useDiagramInteraction(doc, setDoc, notify, direction, isActive);
+    const editor = useDiagramInteraction(doc, setDoc, notify, direction, isActive, initial.view);
     const lastMetrics = useRef<LayoutMetrics | null>(null);
     const didInit = useRef(false);
 
@@ -75,21 +90,94 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
       [],
     );
 
+    useEffect(() => {
+      if (!storage || !doc || editor.isDragging || !dirty.current) return;
+      try {
+        persistSharedDocument(storage, session.id, doc);
+        dirty.current = false;
+      } catch (error) {
+        fail('同步狀態機', error);
+      }
+    }, [doc, editor.isDragging, fail, session.id, storage]);
+
+    useEffect(() => {
+      if (!storage || !doc) return;
+      try {
+        persistWindowView(storage, session.id, session.viewId, sanitizeView(editor.viewState, doc));
+      } catch {
+        // The explicit file save remains available when browser storage is full.
+      }
+      const url = new URL(location.href);
+      url.searchParams.set('smdDoc', session.id);
+      url.searchParams.set('smdView', session.viewId);
+      if (editor.viewState.focusedSubmachineId) url.searchParams.set('submachine', editor.viewState.focusedSubmachineId);
+      else url.searchParams.delete('submachine');
+      if (url.href !== location.href) history.replaceState(history.state, '', url);
+    }, [doc, editor.viewState, session, storage]);
+
+    useEffect(() => {
+      const sync = (event: StorageEvent) => {
+        if (event.storageArea !== storage || event.key !== DOCUMENT_STORAGE_PREFIX + session.id ||
+          !event.newValue || dirty.current) return;
+        try {
+          const next = backend.loadSavedDocument(event.newValue);
+          setDocState(next);
+          setComparison(null);
+          editor.reset();
+          editor.setViewState(sanitizeView(editor.viewState, next));
+        } catch (error) {
+          fail('同步狀態機', error);
+        }
+      };
+      window.addEventListener('storage', sync);
+      return () => window.removeEventListener('storage', sync);
+    }, [editor.reset, editor.setViewState, editor.viewState, fail, session.id, storage]);
+
+    const openSubmachine = (regionId: string) => {
+      if (!doc || !storage) {
+        fail('開啟新視窗', '瀏覽器儲存空間無法使用。');
+        return;
+      }
+      try {
+        if (dirty.current || !storage.getItem(DOCUMENT_STORAGE_PREFIX + session.id)) {
+          persistSharedDocument(storage, session.id, doc);
+          dirty.current = false;
+        }
+        const url = makeSubmachineWindowUrl(location.href, session.id, newId(), regionId);
+        const popup = window.open(url, '_blank', 'popup,width=1100,height=780');
+        if (!popup) throw new Error('請允許彈出式視窗，或在階層導覽中切換視圖。');
+        popup.opener = null;
+      } catch (error) {
+        fail('開啟新視窗', error);
+      }
+    };
+
     const open = useCallback(
-      (action: string, produce: () => OpenedDocument, nextName?: string) => {
+      (action: string, produce: () => OpenedDocument, nextName?: string, replace = true) => {
         try {
           const opened = produce();
-          setDoc(opened.doc);
+          if (replace) {
+            const presentation = opened.doc.presentation;
+            const activeId = presentation?.activeViewId ?? Object.keys(presentation?.views ?? {})[0];
+            const savedView = activeId ? presentation?.views[activeId] : undefined;
+            const id = newId();
+            setSession({ id, viewId: activeId ?? 'main-' + id });
+            const view = savedView ?? defaultView();
+            editor.setViewState(view);
+            if (!savedView) requestAnimationFrame(() => editor.fitToView(opened.doc, view));
+          }
+          const model = nextName ? { ...opened.doc, meta: { ...opened.doc.meta, name: sanitizeDiagramName(nextName) } } : opened.doc;
+          setDoc(model);
           if (nextName) setDocName(sanitizeDiagramName(nextName));
           setComparison(opened.comparison);
           editor.reset();
-          requestAnimationFrame(() => editor.fitToView(opened.doc));
+          if (!replace) requestAnimationFrame(() => editor.fitToView(opened.doc));
           notify(opened.notice ?? `${action}完成。`);
         } catch (error) {
           fail(action, error);
         }
       },
-      [editor, fail, notify],
+      [editor, fail, notify, setDoc],
     );
 
     const [startOpenRequest] = useState(trackLatestRequest);
@@ -126,20 +214,13 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
     useEffect(() => {
       if (didInit.current) return;
       didInit.current = true;
-      loadPreset(DEFAULT_PRESET_INDEX);
-    }, [loadPreset]);
-
-    // Refit nicely when returning to an active tab after resize/load
-    useEffect(() => {
-      if (isActive && doc) {
-        const raf = requestAnimationFrame(() => {
-          if (editor.viewport.scale === 1 && editor.viewport.x === 0 && editor.viewport.y === 0) {
-            editor.fitToView(doc);
-          }
-        });
-        return () => cancelAnimationFrame(raf);
+      if (initial.document) {
+        notify('已還原狀態機視窗。');
+        if (!initial.hasSavedView) requestAnimationFrame(() => editor.fitToView(initial.document!, initial.view));
+      } else {
+        loadPreset(DEFAULT_PRESET_INDEX);
       }
-    }, [isActive, doc, editor]);
+    }, [editor, initial, loadPreset, notify]);
 
     useImperativeHandle(
       ref,
@@ -166,10 +247,29 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
       [direction, doc, editor, open, startOpenRequest],
     );
 
+    const prepareSave = (target: StateMachineDocument) => documentForSave(
+      target,
+      { ...collectViews(storage, session.id, target), [session.viewId]: sanitizeView(editor.viewState, target) },
+      session.viewId,
+    );
+
+    const restoreView = (view: DiagramViewState) => {
+      if (!doc) return;
+      editor.reset();
+      editor.setViewState(sanitizeView(view, doc));
+    };
+
+    const focusRegion = (id?: string) => {
+      if (!doc) return;
+      const view = { ...editor.viewState, focusedSubmachineId: id };
+      restoreView(view);
+      editor.fitToView(doc, view);
+    };
+
     const handleSaveBrowser = () => {
       if (!doc) return;
       try {
-        const entry = saveStateMachineLayout(docName, doc);
+        const entry = saveStateMachineLayout(docName, prepareSave(doc));
         notify(`已儲存「${entry.name}」至瀏覽器 (${new Date(entry.savedAt).toLocaleTimeString()})。`);
       } catch (error) {
         fail('瀏覽器儲存', error);
@@ -188,11 +288,8 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           fail('讀取瀏覽器存檔', new Error(`找不到存檔「${name}」`));
           return;
         }
-        setDoc(loaded);
-        setDocName(name);
-        setComparison(null);
-        editor.reset();
-        requestAnimationFrame(() => editor.fitToView(loaded));
+        startOpenRequest();
+        open('讀取瀏覽器存檔', () => ({ doc: loaded, comparison: null }), name);
         setSavedModalOpen(false);
         notify(`已從瀏覽器原樣還原「${name}」（未重新排版）。`);
       } catch (error) {
@@ -208,7 +305,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
     const save = () => {
       if (!doc) return;
       const filename = `${sanitizeDiagramName(docName) || SAVE_FILE_NAME.replace('.json', '')}.json`;
-      downloadFile(filename, backend.exportDocument(doc), 'application/json');
+      downloadFile(filename, backend.exportDocument(prepareSave(doc)), 'application/json');
       notify(`已匯出 ${filename}。`);
     };
 
@@ -233,7 +330,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           ? editor.pendingSource
             ? '再點目標狀態或複合狀態；點同一個會建立自環（Esc 取消）'
             : '先點來源狀態或複合狀態（Esc 取消）'
-          : '拖曳節點或空白處、滾輪縮放；點選後在右側改屬性，按 Delete 刪除；點連線後可拖轉折點，雙擊新增，右鍵刪除；區域按右鍵收合';
+          : '拖曳節點或空白處、滾輪縮放；點選後在右側改屬性，按 Delete 刪除；點連線後可拖轉折點，雙擊新增，右鍵刪除；區域按右鍵切換顯示模式，畫布聚焦時可按 1、2、3 切換階層';
 
     return (
       <div className="workspace">
@@ -244,6 +341,10 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           mode={editor.mode}
           element={editor.element}
           direction={direction}
+          hierarchyDepth={editor.viewState.hierarchyDepth}
+          onHierarchyDepth={editor.setHierarchyDepth}
+          showExternalConnections={editor.viewState.focusedSubmachineId ? editor.viewState.showExternalConnections : undefined}
+          onToggleExternalConnections={editor.toggleExternalConnections}
           zoomPercent={Math.round(editor.viewport.scale * 100)}
           onSelectPreset={setSelectedPreset}
           onLoadPreset={loadPreset}
@@ -255,7 +356,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           onSave={save}
           onLoadSaved={(file) => openFile('載入儲存檔', file, openSavedDocument)}
           onExportSvg={exportImage}
-          onAutoLayout={() => doc && open('自動排版', () => runAutoLayout(doc, { direction }))}
+          onAutoLayout={() => doc && open('自動排版', () => runAutoLayout(doc, { direction }), undefined, false)}
           onFitView={() => doc && editor.fitToView(doc)}
           onZoomIn={() => editor.zoomBy(1.2)}
           onZoomOut={() => editor.zoomBy(1 / 1.2)}
@@ -276,11 +377,8 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
             />
             {!doc && <p className="canvas-hint">載入範例或匯入外部 JSON 開始</p>}
             {editor.menu && (
-              <div className="context-menu" role="menu" style={{ left: editor.menu.x, top: editor.menu.y }}>
-                <button type="button" role="menuitem" onClick={editor.runMenuAction}>
-                  {editor.menu.collapse ? 'Collapse Region' : 'Expand Region'}
-                </button>
-              </div>
+              <DisplayMenu menu={editor.menu} onClose={editor.closeMenu}
+                onAction={action => editor.runMenuAction(action, openSubmachine)} />
             )}
           </section>
           <div className="side-panel">
@@ -296,11 +394,14 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
                 />
               </label>
             </section>
+            {doc && <Hierarchy doc={doc} graph={editor.graph} focus={editor.viewState.focusedSubmachineId}
+              onFocus={focusRegion} onOpen={openSubmachine} onRestore={restoreView} />}
             <Inspector
               doc={doc}
               selection={editor.selection}
               direction={direction}
               onChange={setDoc}
+              regionMode={editor.regionMode}
               onToggleCollapse={editor.toggleCollapse}
               onDelete={editor.remove}
             />

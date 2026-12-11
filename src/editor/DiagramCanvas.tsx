@@ -14,6 +14,7 @@ export interface CanvasHandlers {
   onNodePointerDown(event: PointerEvent, node: VisibleNode): void;
   onNodeContextMenu(event: MouseEvent, node: VisibleNode): void;
   onEdgePointerDown(event: PointerEvent, edge: VisibleEdge): void;
+  onEdgeLabelPointerDown?(event: PointerEvent, edge: VisibleEdge, center: Point): void;
   onEdgeDoubleClick(event: MouseEvent, edge: VisibleEdge): void;
   onWaypointPointerDown(event: PointerEvent, edge: VisibleEdge, waypoints: Point[], index: number): void;
   onWaypointContextMenu(event: MouseEvent, edge: VisibleEdge, index: number): void;
@@ -45,6 +46,8 @@ export function DiagramCanvas({
   return (
     <svg
       ref={svgRef}
+      tabIndex={0}
+      aria-label="狀態機畫布"
       className={`diagram-canvas mode-${mode}`}
       onPointerDown={handlers.onBackgroundPointerDown}
       onContextMenu={handlers.onBackgroundContextMenu}

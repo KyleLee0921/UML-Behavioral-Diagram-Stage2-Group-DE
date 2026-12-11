@@ -11,6 +11,7 @@ import type {
   LayoutOptions,
   LayoutResult,
   Point,
+  ProjectionOptions,
   StateMachineDocument,
   StateNode,
   TransitionEdge,
@@ -22,7 +23,7 @@ export interface Backend {
   importExternalGraph: (rawJson: unknown) => StateMachineDocument;
   exportDocument: (doc: StateMachineDocument) => string;
   loadSavedDocument: (rawJson: string | unknown) => StateMachineDocument;
-  projectVisibleGraph: (doc: StateMachineDocument) => VisibleGraph;
+  projectVisibleGraph: (doc: StateMachineDocument, options?: ProjectionOptions) => VisibleGraph;
   moveNode: (doc: StateMachineDocument, nodeId: string, x: number, y: number) => StateMachineDocument;
   updateEdgeWaypoints: (doc: StateMachineDocument, edgeId: string, waypoints: Point[]) => StateMachineDocument;
   addNode: (doc: StateMachineDocument, node: Omit<StateNode, 'isUserCreated'>) => StateMachineDocument;

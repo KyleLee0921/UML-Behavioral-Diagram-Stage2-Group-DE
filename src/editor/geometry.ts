@@ -35,7 +35,7 @@ export interface DrawnEdge {
 }
 
 const MIN_FIT_SCALE = 0.02;
-const MAX_SCALE = 4;
+
 const SELF_LOOP_HEIGHT = 36;
 
 // (x, y) is the top-left corner for states and regions, and for a collapsed
@@ -54,9 +54,9 @@ export function screenToWorld(view: Viewport, point: Point): Point {
 }
 
 /** Zoom while the world point under `anchor` (screen coordinates) stays put. */
-export function zoomAt(view: Viewport, anchor: Point, factor: number): Viewport {
+export function zoomAt(view: Viewport, anchor: Point, factor: number, maxScale = 4): Viewport {
   const minScale = Math.min(MIN_FIT_SCALE, view.scale);
-  const scale = Math.min(MAX_SCALE, Math.max(minScale, view.scale * factor));
+  const scale = Math.min(maxScale, Math.max(minScale, view.scale * factor));
   const world = screenToWorld(view, anchor);
   return { scale, x: anchor.x - world.x * scale, y: anchor.y - world.y * scale };
 }
@@ -88,6 +88,7 @@ function toClipShape(target: VisibleNode | VisibleRegion): ClipShape {
       height: target.height,
       kind: target.kind,
       radius: target.radius,
+      rectangularProxy: target.rectangularProxy,
       umlKind: target.umlKind,
       pseudostateKind: target.pseudostateKind,
     };
@@ -184,6 +185,12 @@ export function drawEdges(graph: VisibleGraph): DrawnEdge[] {
     const labelText = formatTransitionLabel(edge);
     const labelLayout = labelText ? computeEdgeLabelBox(points, labelText, edge.labelOffset) : null;
     if (labelLayout) {
+      const scale = edge.coordinateTransform?.scale ?? 1;
+      const center = edge.labelPosition ?? boxCenter(labelLayout.box);
+      labelLayout.box.width *= scale;
+      labelLayout.box.height *= scale;
+      labelLayout.box.x = center.x - labelLayout.box.width / 2;
+      labelLayout.box.y = center.y - labelLayout.box.height / 2;
       return [{ edge, waypoints, points, labelLines: labelLayout.lines, labelBox: labelLayout.box }];
     }
     return [{ edge, waypoints, points }];
@@ -196,7 +203,7 @@ export function contentBoxes(graph: VisibleGraph): Box[] {
     ...points.map(({ x, y }) => ({ x, y, width: 0, height: 0 })),
     ...(labelBox ? [labelBox] : []),
   ]);
-  return [...graph.nodes, ...graph.regions, ...edgeBoxes];
+  return [...graph.nodes.filter(node => node.kind !== 'boundary-proxy'), ...graph.regions, ...edgeBoxes];
 }
 
 export function polylinePath(points: Point[]): string {

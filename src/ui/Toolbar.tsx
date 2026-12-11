@@ -1,6 +1,6 @@
 import type { ElementChoice } from '../editor/editorActions';
 import type { Mode } from '../editor/useDiagramInteraction';
-import type { LayoutDirection } from '../types/graph';
+import type { DiagramViewState, LayoutDirection } from '../types/graph';
 import { ELEMENT_OPTIONS } from './elementOptions';
 import { FileButton } from './FileButton';
 
@@ -12,6 +12,10 @@ export interface ToolbarProps {
   element: ElementChoice;
   direction: LayoutDirection;
   zoomPercent: number;
+  hierarchyDepth: DiagramViewState['hierarchyDepth'];
+  onHierarchyDepth: (depth: DiagramViewState['hierarchyDepth']) => void;
+  showExternalConnections?: boolean;
+  onToggleExternalConnections: () => void;
   onSelectPreset: (index: number) => void;
   onLoadPreset: (index: number) => void;
   onSaveBrowser: () => void;
@@ -129,6 +133,20 @@ export function Toolbar(props: ToolbarProps) {
         >
           + Transition
         </button>
+      </div>
+
+      <div className="toolbar-group" role="group" aria-label="顯示階層">
+        <span>階層</span>
+        {([1, 2, 3] as const).map(depth => (
+          <button key={depth} type="button" aria-pressed={props.hierarchyDepth === depth}
+            disabled={!props.hasDocument} onClick={() => props.onHierarchyDepth(depth)}>
+            {depth}
+          </button>
+        ))}
+        {props.showExternalConnections !== undefined && (
+          <button type="button" aria-pressed={props.showExternalConnections}
+            onClick={props.onToggleExternalConnections}>外部連線</button>
+        )}
       </div>
 
       <div className="toolbar-group">

@@ -212,7 +212,7 @@ function keptInRegion(doc: StateMachineDocument, nodeId: string): StateMachineDo
 }
 
 /** A new state centered on `center`, joining whatever region it was dropped into. */
-export function createState(doc: StateMachineDocument, center: Point): Created {
+export function createState(doc: StateMachineDocument, center: Point, regionId = regionAt(doc, center)): Created {
   const n = unusedNumber(doc, 'user-state-');
   const id = `user-state-${n}`;
   const x = center.x - NEW_NODE_SIZE.width / 2;
@@ -223,7 +223,7 @@ export function createState(doc: StateMachineDocument, center: Point): Created {
     x,
     y,
     ...NEW_NODE_SIZE,
-    regionId: regionAt(doc, center),
+    regionId,
   });
   // moveNode owns the "grow the region around its child" rule.
   return { id, doc: settle(keptInRegion(backend.moveNode(added, id, x, y), id), doc) };
@@ -235,8 +235,9 @@ export function createVertex(
   center: Point,
   choice: VertexChoice,
   direction: LayoutDirection = 'LR',
+  containingRegion = regionAt(doc, center),
 ): Created {
-  if (choice === 'state') return createState(doc, center);
+  if (choice === 'state') return createState(doc, center, containingRegion);
   const prefix = `user-${choice}-`;
   const n = unusedNumber(doc, prefix);
   const id = `${prefix}${n}`;
@@ -269,11 +270,11 @@ export function createVertex(
           nearestOnBorder(region, center).distance <= PORT_REACH,
       )
       .sort((a, b) => nearestOnBorder(a, center).distance - nearestOnBorder(b, center).distance)[0];
-    const regionId = near?.id ?? regionAt(doc, center);
+    const regionId = near?.id ?? containingRegion;
     return { id, doc: snapPorts({ ...doc, nodes: [...doc.nodes, { ...node, regionId, isUserCreated: true }] }) };
   }
 
-  const added = backend.addNode(doc, { ...node, regionId: regionAt(doc, center) });
+  const added = backend.addNode(doc, { ...node, regionId: containingRegion });
   return { id, doc: settle(keptInRegion(backend.moveNode(added, id, x, y), id), doc) };
 }
 
@@ -336,10 +337,9 @@ function fitInside(box: Box, frame: Box): Box {
 }
 
 /** A new, empty composite state, nested in whatever region it was dropped into. */
-export function createComposite(doc: StateMachineDocument, center: Point): Created {
+export function createComposite(doc: StateMachineDocument, center: Point, parentId = regionAt(doc, center)): Created {
   const n = unusedNumber(doc, 'user-composite-');
   const id = `user-composite-${n}`;
-  const parentId = regionAt(doc, center);
   const lane = doc.regions.find((item) => item.id === parentId && item.role === 'orthogonal-region');
   const label = `Composite ${n}`;
   let box: Box = {

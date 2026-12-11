@@ -9,6 +9,7 @@
  * is complete on its own; src/index.css only adds editor states on top. Without
  * `interaction` the output is the exported picture: no handlers or hit areas.
  */
+import { unprojectPoint } from '../model/visibleProjection';
 import type { VisibleEdge, VisibleGraph, VisibleNode, VisibleRegion } from '../types/graph';
 import type { CanvasHandlers } from './DiagramCanvas';
 import { boxCenter, contentBoxes, polylinePath, type Box, type DrawnEdge } from './geometry';
@@ -58,7 +59,7 @@ export interface UmlDiagramProps {
 const classes = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
 
 /** Parents first, so that nested regions are painted (and right-clicked) on top. */
-function outermostFirst(regions: VisibleRegion[]): VisibleRegion[] {
+function outermostFirst<T extends VisibleRegion>(regions: T[]): T[] {
   const byId = new Map(regions.map((region) => [region.id, region]));
   const depth = (region: VisibleRegion) => {
     let count = 0;
@@ -145,7 +146,18 @@ function Plate({ box, text, size, weight }: { box: Box; text: string; size: numb
 // --- 1. containers ----------------------------------------------------------
 
 function Containers({ graph, interaction }: UmlDiagramProps) {
-  return outermostFirst(graph.regions).map((region) => {
+  const compact = graph.nodes.filter(node => node.kind === 'compact-region')
+    .map(node => ({ ...node, parentId: node.regionId }));
+  return outermostFirst<VisibleRegion | (VisibleNode & { parentId: string | null })>([...graph.regions, ...compact]).map((region) => {
+    if ('kind' in region) {
+      return <g key={region.id} className={classes('node', 'compact', interaction?.selectedRegionId === region.id && 'selected')}
+        data-node-id={region.id} data-display-mode={region.displayMode} data-projection-kind={region.kind} opacity={region.opacity}
+        onPointerDown={interaction && (event => interaction.handlers.onNodePointerDown(event, region))}
+        onContextMenu={interaction && (event => interaction.handlers.onNodeContextMenu(event, region))}>
+        <title>{region.label ?? region.id}</title>
+        <VertexSymbol node={region} hitArea={false} />
+      </g>;
+    }
     const box = { x: region.x, y: region.y, width: region.width, height: region.height };
     return (
       <g
@@ -157,6 +169,8 @@ function Containers({ graph, interaction }: UmlDiagramProps) {
           interaction?.pendingSource === region.id && 'pending',
         )}
         data-region-id={region.id}
+        data-display-mode={region.displayMode}
+        opacity={region.opacity}
         onContextMenu={interaction && ((event) => interaction.handlers.onRegionContextMenu(event, region.id))}
         onPointerDown={interaction && ((event) => interaction.handlers.onRegionPointerDown?.(event, region.id))}
       >
@@ -170,7 +184,8 @@ function Containers({ graph, interaction }: UmlDiagramProps) {
             rx={cornerRadius(region, true)}
             fill={UML_THEME.surface}
             stroke={UML_THEME.ink}
-            strokeWidth={1.5}
+            strokeWidth={1.5 * (region.coordinateTransform?.scale ?? 1)}
+            strokeDasharray={region.displayMode === 'expanded' && region.label && region.hierarchical ? '5 4' : undefined}
           />
         )}
       </g>
@@ -186,6 +201,7 @@ function Separators({ graph }: UmlDiagramProps) {
       <line
         key={`${region.id}-${index}`}
         className="separator"
+        opacity={region.opacity}
         x1={a.x}
         y1={a.y}
         x2={b.x}
@@ -215,6 +231,8 @@ function Edges({ edges, interaction }: UmlDiagramProps) {
         key={edge.id}
         className={classes('edge', selected && 'selected', edge.isRedirected && 'redirected')}
         data-edge-id={edge.id}
+        opacity={edge.opacity}
+        strokeDasharray={edge.isPeripheral ? '5 4' : undefined}
         onPointerDown={interaction && ((event) => interaction.handlers.onEdgePointerDown(event, edge))}
         onDoubleClick={interaction && ((event) => interaction.handlers.onEdgeDoubleClick(event, edge))}
       >
@@ -224,7 +242,7 @@ function Edges({ edges, interaction }: UmlDiagramProps) {
           d={path}
           fill="none"
           stroke={edge.isRedirected ? UML_THEME.region : UML_THEME.line}
-          strokeWidth={1.55}
+          strokeWidth={1.55 * (edge.coordinateTransform?.scale ?? 1)}
           strokeLinecap="round"
           strokeLinejoin="round"
           markerEnd={`url(#${selected ? 'arrow-selected' : 'arrow'})`}
@@ -254,11 +272,17 @@ function VertexSymbol({ node, hitArea }: { node: VisibleNode; hitArea: boolean }
   const { x, y, width, height } = node;
   const { x: cx, y: cy } = boxCenter(node);
   const radius = Math.min(width, height) / 2;
-  const outline = { stroke: UML_THEME.ink, strokeWidth: 1.5 };
+  const outline = { stroke: UML_THEME.ink, strokeWidth: 1.5 * (node.coordinateTransform?.scale ?? 1) };
   const hollow = { className: 'shape surface', fill: UML_THEME.surface, ...outline };
   const solid = { className: 'shape', fill: UML_THEME.ink, ...outline };
   // Thin or open symbols would be hard to grab without their whole box.
   const hit = hitArea && <rect x={x} y={y} width={width} height={height} fill="none" pointerEvents="all" />;
+  if (node.rectangularProxy || node.external) {
+    return <rect {...hollow} x={x} y={y} width={width} height={height} rx={6 * (node.coordinateTransform?.scale ?? 1)}
+      fill={node.kind === 'compact-region' ? UML_THEME.surface : UML_THEME.proxyFill}
+      stroke={UML_THEME.regionText} strokeWidth={(node.external ? 1.5 : 3) * (node.coordinateTransform?.scale ?? 1)}
+      strokeDasharray={node.external ? '5 4' : undefined} />;
+  }
   const kind = resolveShapeKind(node);
 
   switch (kind) {
@@ -345,17 +369,20 @@ function VertexSymbol({ node, hitArea }: { node: VisibleNode; hitArea: boolean }
 }
 
 function Symbols({ graph, interaction }: UmlDiagramProps) {
-  return graph.nodes.map((node) => (
+  return graph.nodes.filter(node => node.kind !== 'boundary-proxy' && node.kind !== 'compact-region').map((node) => (
     <g
       key={node.id}
       className={classes(
         'node',
         node.kind === 'state' ? 'state' : 'collapsed',
         node.isUserCreated && 'user-created',
-        interaction?.selectedNodeId === node.id && 'selected',
+        (interaction?.selectedNodeId === node.id || interaction?.selectedRegionId === node.id) && 'selected',
         interaction?.pendingSource === node.id && 'pending',
       )}
       data-node-id={node.id}
+      data-display-mode={node.displayMode}
+      data-projection-kind={node.kind}
+      opacity={node.opacity}
       data-kind={resolveShapeKind(node)}
       onPointerDown={interaction && ((event) => interaction.handlers.onNodePointerDown(event, node))}
       onContextMenu={interaction && ((event) => interaction.handlers.onNodeContextMenu(event, node))}
@@ -438,7 +465,10 @@ function CompositeHeader({ region, nodes }: { region: VisibleRegion; nodes: Visi
 }
 
 function NodeText({ node }: { node: VisibleNode }) {
-  if (node.kind === 'collapsed-region') return null;
+  if (node.kind === 'compact-region') {
+    return <text x={node.x + node.width / 2} y={node.y - 3} textAnchor="middle" fontSize={10}>{node.label}</text>;
+  }
+  if (node.kind === 'collapsed-region' && !node.rectangularProxy) return null;
   if (node.umlKind === 'pseudostate' || node.umlKind === 'final') {
     const box = computeNodeLabelBox(node);
     return box ? <Plate box={box} text={node.label!} size={11} /> : null;
@@ -470,21 +500,35 @@ function NodeText({ node }: { node: VisibleNode }) {
   );
 }
 
+function labelGeometry<T extends Box & { coordinateTransform?: VisibleNode['coordinateTransform'] }>(item: T) {
+  const transform = item.coordinateTransform;
+  if (!transform) return { item, svgTransform: undefined };
+  const { x, y, scale } = transform;
+  return {
+    item: { ...item, ...unprojectPoint(item, transform), width: item.width / scale, height: item.height / scale },
+    svgTransform: `translate(${x} ${y}) scale(${scale})`,
+  };
+}
+
 function NodeLabels({ graph }: UmlDiagramProps) {
   return (
     <>
       {graph.regions
         .filter((region) => region.role !== 'orthogonal-region')
-        .map((region) => (
-          <g key={region.id} data-node-label-id={region.id}>
-            <CompositeHeader region={region} nodes={graph.nodes} />
-          </g>
-        ))}
-      {graph.nodes.map((node) => (
-        <g key={node.id} data-node-label-id={node.id}>
-          <NodeText node={node} />
-        </g>
-      ))}
+        .map((region) => {
+          const { item, svgTransform } = labelGeometry(region);
+          const nodes = region.coordinateTransform ? graph.nodes.filter(node => node.regionId === region.id)
+            .map(node => labelGeometry(node).item) : graph.nodes;
+          return <g key={region.id} data-node-label-id={region.id} opacity={region.opacity} transform={svgTransform}>
+            <CompositeHeader region={item} nodes={nodes} />
+          </g>;
+        })}
+      {graph.nodes.filter(node => node.kind !== 'boundary-proxy').map(node => {
+        const { item, svgTransform } = labelGeometry(node);
+        return <g key={node.id} data-node-label-id={node.id} opacity={node.opacity} transform={svgTransform}>
+          <NodeText node={item} />
+        </g>;
+      })}
     </>
   );
 }
@@ -494,9 +538,10 @@ function NodeLabels({ graph }: UmlDiagramProps) {
 /** Parallel regions are named in the gap of their separator; composites are named above. */
 function RegionNames({ graph }: UmlDiagramProps) {
   return graph.regions.map((region) => {
-    const box = region.role === 'orthogonal-region' ? computeRegionLabelBox(region) : null;
+    const { item, svgTransform } = labelGeometry(region);
+    const box = region.role === 'orthogonal-region' ? computeRegionLabelBox(item) : null;
     return box ? (
-      <g key={region.id} data-region-label-id={region.id}>
+      <g key={region.id} data-region-label-id={region.id} opacity={region.opacity} transform={svgTransform}>
         <Plate box={box} text={region.label!} size={11} weight={600} />
       </g>
     ) : null;
@@ -512,15 +557,17 @@ function EdgeLabels({ edges, interaction }: UmlDiagramProps) {
         key={edge.id}
         className={classes('edge-label', interaction?.selectedEdgeId === edge.id && 'selected')}
         data-edge-label-id={edge.id}
-        onPointerDown={interaction && ((event) => interaction.handlers.onEdgePointerDown(event, edge))}
+        opacity={edge.opacity}
+        onPointerDown={interaction && ((event) =>
+          (interaction.handlers.onEdgeLabelPointerDown ?? interaction.handlers.onEdgePointerDown)(event, edge, boxCenter(labelBox)))}
       >
         <rect {...labelBox} rx={3} fill={UML_THEME.surface} />
         <Lines
           x={labelBox.x + labelBox.width / 2}
-          y={labelBox.y + 12}
+          y={labelBox.y + 12 * (edge.coordinateTransform?.scale ?? 1)}
           lines={labelLines}
-          size={10.5}
-          lineHeight={12}
+          size={10.5 * (edge.coordinateTransform?.scale ?? 1)}
+          lineHeight={12 * (edge.coordinateTransform?.scale ?? 1)}
           color={UML_THEME.line}
         />
       </g>

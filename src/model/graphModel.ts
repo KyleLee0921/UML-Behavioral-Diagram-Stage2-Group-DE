@@ -213,6 +213,7 @@ export function toggleRegionCollapse(
 
   const targetState = collapsed !== undefined ? collapsed : !region.collapsed;
   region.collapsed = targetState;
+  if (region.displayMode !== undefined) region.displayMode = targetState ? 'collapsed' : 'expanded';
 
   if (targetState) {
     if (!region.collapsedPosition) {

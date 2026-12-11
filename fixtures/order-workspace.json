@@ -1,0 +1,261 @@
+{
+  "schemaVersion": "1.0",
+  "layoutApplied": true,
+  "metadata": {
+    "name": "訂單處理流程",
+    "description": "Three levels, three entries and three exits. Saved demonstration layout."
+  },
+  "regions": [
+    {
+      "id": "order",
+      "submachineId": "SM-ORDER",
+      "label": "ProcessOrder",
+      "x": 206,
+      "y": 20,
+      "width": 672,
+      "height": 414,
+      "parentId": null,
+      "collapsed": false,
+      "displayMode": "expanded"
+    },
+    {
+      "id": "payment",
+      "submachineId": "SM-PAYMENT",
+      "label": "Payment",
+      "x": 394,
+      "y": 147,
+      "width": 296,
+      "height": 233,
+      "parentId": "order",
+      "collapsed": false,
+      "displayMode": "expanded"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "cart",
+      "label": "Cart",
+      "x": 0,
+      "y": 78,
+      "width": 120,
+      "height": 50,
+      "regionId": null
+    },
+    {
+      "id": "express",
+      "label": "Express",
+      "x": 0,
+      "y": 228,
+      "width": 120,
+      "height": 50,
+      "regionId": null
+    },
+    {
+      "id": "retry",
+      "label": "Retry",
+      "x": 0,
+      "y": 329,
+      "width": 120,
+      "height": 50,
+      "regionId": null
+    },
+    {
+      "id": "validate",
+      "label": "Validate",
+      "x": 257,
+      "y": 78,
+      "width": 120,
+      "height": 50,
+      "regionId": "order"
+    },
+    {
+      "id": "calculate",
+      "label": "Calculate",
+      "x": 482,
+      "y": 78,
+      "width": 120,
+      "height": 50,
+      "regionId": "order"
+    },
+    {
+      "id": "authorize",
+      "label": "Authorize",
+      "x": 482,
+      "y": 228,
+      "width": 120,
+      "height": 50,
+      "regionId": "payment"
+    },
+    {
+      "id": "capture",
+      "label": "Capture",
+      "x": 482,
+      "y": 310,
+      "width": 120,
+      "height": 50,
+      "regionId": "payment"
+    },
+    {
+      "id": "complete",
+      "label": "Complete",
+      "x": 718,
+      "y": 310,
+      "width": 120,
+      "height": 50,
+      "regionId": "order"
+    },
+    {
+      "id": "invalid",
+      "label": "Rejected",
+      "x": 964,
+      "y": 78,
+      "width": 120,
+      "height": 50,
+      "regionId": null
+    },
+    {
+      "id": "declined",
+      "label": "Declined",
+      "x": 964,
+      "y": 228,
+      "width": 120,
+      "height": 50,
+      "regionId": null
+    },
+    {
+      "id": "shipped",
+      "label": "Shipped",
+      "x": 964,
+      "y": 310,
+      "width": 120,
+      "height": 50,
+      "regionId": null
+    }
+  ],
+  "edges": [
+    {
+      "id": "submit",
+      "source": "cart",
+      "target": "validate",
+      "label": "submit",
+      "waypoints": []
+    },
+    {
+      "id": "fast",
+      "source": "express",
+      "target": "authorize",
+      "label": "pre-checked",
+      "waypoints": [],
+      "labelPosition": {
+        "x": 293,
+        "y": 253
+      }
+    },
+    {
+      "id": "resume",
+      "source": "retry",
+      "target": "authorize",
+      "label": "try again",
+      "waypoints": [
+        {
+          "x": 306,
+          "y": 354
+        },
+        {
+          "x": 306,
+          "y": 295
+        },
+        {
+          "x": 455,
+          "y": 295
+        },
+        {
+          "x": 455,
+          "y": 264
+        }
+      ],
+      "labelPosition": {
+        "x": 220,
+        "y": 354
+      }
+    },
+    {
+      "id": "verify",
+      "source": "validate",
+      "target": "calculate",
+      "label": "valid",
+      "waypoints": []
+    },
+    {
+      "id": "reject",
+      "source": "validate",
+      "target": "invalid",
+      "label": "invalid",
+      "waypoints": [
+        {
+          "x": 317,
+          "y": 60
+        },
+        {
+          "x": 317,
+          "y": -20
+        },
+        {
+          "x": 1024,
+          "y": -20
+        }
+      ],
+      "labelPosition": {
+        "x": 912,
+        "y": -20
+      }
+    },
+    {
+      "id": "invoice",
+      "source": "calculate",
+      "target": "authorize",
+      "label": "invoice",
+      "waypoints": [],
+      "labelPosition": {
+        "x": 578,
+        "y": 198
+      }
+    },
+    {
+      "id": "approve",
+      "source": "authorize",
+      "target": "capture",
+      "label": "approved",
+      "waypoints": [],
+      "labelPosition": {
+        "x": 582,
+        "y": 305
+      }
+    },
+    {
+      "id": "decline",
+      "source": "authorize",
+      "target": "declined",
+      "label": "declined",
+      "waypoints": [],
+      "labelPosition": {
+        "x": 809,
+        "y": 253
+      }
+    },
+    {
+      "id": "paid",
+      "source": "capture",
+      "target": "complete",
+      "label": "paid",
+      "waypoints": []
+    },
+    {
+      "id": "ship",
+      "source": "complete",
+      "target": "shipped",
+      "label": "dispatch",
+      "waypoints": []
+    }
+  ]
+}

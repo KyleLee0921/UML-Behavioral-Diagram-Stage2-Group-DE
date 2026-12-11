@@ -667,3 +667,52 @@ button:disabled {
   display: flex;
   gap: 0.35rem;
 }
+
+.hierarchy .root-row,
+.hierarchy .tree-focus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.hierarchy .tree-row {
+  display: flex;
+  align-items: stretch;
+  margin-top: 4px;
+}
+
+.hierarchy [aria-current="true"] > .tree-focus,
+.hierarchy .root-row[aria-current="true"] {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.hierarchy .tree-focus small {
+  margin-left: auto;
+}
+
+.hierarchy .new-window {
+  flex: 0 0 auto;
+}
+
+.hierarchy select {
+  margin-top: 8px;
+  max-width: 100%;
+}
+
+.context-menu-header {
+  padding: 5px 8px;
+  font-weight: 600;
+}
+
+.context-menu button small {
+  display: block;
+  font-size: 0.8em;
+}
+
+.diagram-canvas:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: -2px;
+}

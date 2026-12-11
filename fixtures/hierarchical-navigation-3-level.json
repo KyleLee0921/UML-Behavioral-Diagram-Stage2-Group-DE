@@ -1,0 +1,50 @@
+{
+  "metadata": {
+    "name": "Three-level hierarchical navigation with multi-boundary transitions",
+    "startingPoint": "https://github.com/ATOMIC-138/AI-Dynamic-State-Machine-Diagrams---GROUP-M"
+  },
+  "nodes": [
+    { "id": "start", "label": "Start" },
+    { "id": "checking", "label": "Checking" },
+    { "id": "password", "label": "Password" },
+    { "id": "local", "label": "Local" },
+    { "id": "mfa", "label": "MFA" },
+    { "id": "verified", "label": "Verified" },
+    { "id": "ready", "label": "Ready" },
+    { "id": "rejected", "label": "Rejected" }
+  ],
+  "edges": [
+    { "id": "enter-1", "source": "start", "target": "checking", "label": "request" },
+    { "id": "enter-2", "source": "start", "target": "local", "label": "cached credential" },
+    { "id": "enter-3", "source": "rejected", "target": "mfa", "label": "retry" },
+    { "id": "auth-internal", "source": "checking", "target": "password", "label": "inspect" },
+    { "id": "method-internal", "source": "password", "target": "local", "label": "verify" },
+    { "id": "credential-fallback", "source": "local", "target": "mfa", "label": "challenge" },
+    { "id": "exit-1", "source": "local", "target": "ready", "label": "valid" },
+    { "id": "exit-2", "source": "mfa", "target": "ready", "label": "approved" },
+    { "id": "exit-3", "source": "password", "target": "rejected", "label": "invalid" }
+  ],
+  "regions": [
+    {
+      "id": "authentication",
+      "submachineId": "SM-AUTH",
+      "label": "Authentication",
+      "parent": null,
+      "children": ["checking", "methods"]
+    },
+    {
+      "id": "methods",
+      "submachineId": "SM-METHODS",
+      "label": "Methods",
+      "parent": "authentication",
+      "children": ["password", "credentials"]
+    },
+    {
+      "id": "credentials",
+      "submachineId": "SM-CREDENTIALS",
+      "label": "Credential Check",
+      "parent": "methods",
+      "children": ["local", "mfa"]
+    }
+  ]
+}
