@@ -9,7 +9,7 @@
         {
           "id": "running",
           "kind": "composite",
-          "displayName": "運轉 Operating",
+          "displayName": "Operating",
           "behaviors": { "entry": ["initialize()"], "exit": ["release()"], "invariant": "powerOn" },
           "regions": [
             {
@@ -20,14 +20,14 @@
                 {
                   "id": "controller",
                   "kind": "submachine",
-                  "displayName": "控制 Control",
+                  "displayName": "Control",
                   "submachine": { "id": "motor-controller-v1", "displayName": "Motor controller" },
                   "behaviors": { "do": ["monitor()"], "defer": ["pause"] },
                   "internalTransitions": [
                     {
                       "id": "sample",
                       "triggers": ["sample(period)"],
-                      "guard": "資料有效 && ready",
+                      "guard": "dataValid && ready",
                       "effect": "record()",
                       "sourceInteractionId": "sensor-sample"
                     }
@@ -44,7 +44,7 @@
             },
             {
               "id": "monitor-region",
-              "displayName": "監測 Monitoring",
+              "displayName": "Monitoring",
               "vertices": [
                 { "id": "monitor-start", "kind": "pseudostate", "pseudostateKind": "initial" },
                 { "id": "anonymous-monitor", "kind": "state" }

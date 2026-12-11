@@ -42,21 +42,21 @@ export function validateUmlDocument(doc: StateMachineDocument): UmlDiagnostic[] 
     const targetIsPseudo = Boolean(to) || target?.umlKind === 'pseudostate';
     if (e.triggers?.some((t) => t.trim())) {
       if (from === 'initial' && top(e.source))
-        report(e.id, 'initial-trigger-context', '請確認起點的觸發條件是否代表建立事件。', 'warning');
-      else if (sourceIsPseudo) report(e.id, 'pseudostate-trigger', '偽狀態的出線不能有觸發條件。');
-      else if (to === 'join') report(e.id, 'join-trigger', '匯流的入線不能有觸發條件。');
+        report(e.id, 'initial-trigger-context', 'Verify that the initial transition trigger represents a creation event.', 'warning');
+      else if (sourceIsPseudo) report(e.id, 'pseudostate-trigger', 'Outgoing pseudostate transitions cannot have triggers.');
+      else if (to === 'join') report(e.id, 'join-trigger', 'Incoming join transitions cannot have triggers.');
     }
     if (e.guard?.trim() && (from === 'initial' || from === 'fork' || to === 'join'))
-      report(e.id, 'segment-guard', '起點與分流的出線、匯流的入線不能有守衛條件。');
+      report(e.id, 'segment-guard', 'Outgoing initial and fork transitions and incoming join transitions cannot have guards.');
     if (from === 'fork' && (targetIsPseudo || orthogonal(e.target)))
-      report(e.id, 'fork-target', '分流必須連向狀態。');
+      report(e.id, 'fork-target', 'Fork branches must target states.');
     if (to === 'join' && (sourceIsPseudo || orthogonal(e.source)))
-      report(e.id, 'join-source', '匯流必須來自狀態。');
+      report(e.id, 'join-source', 'Join branches must originate at states.');
     const a = chain(e.source),
       b = chain(e.target);
     const common = commonRegion(a, b);
     if (a[0] !== b[0] && (orthogonal(a[0]) || orthogonal(b[0])))
-      report(e.id, 'cross-root-region', '請確認跨頂層區域的連線歸屬。', 'warning');
+      report(e.id, 'cross-root-region', 'Verify ownership of the transition between top-level regions.', 'warning');
     else if (
       // Older saved files did not retain the import-time hierarchy. For
       // those files there is no way to distinguish stale source metadata.
@@ -69,9 +69,9 @@ export function validateUmlDocument(doc: StateMachineDocument): UmlDiagnostic[] 
       Object.hasOwn(owners, e.id) &&
       (owners as Record<string, unknown>)[e.id] !== common
     )
-      report(e.id, 'region-owner', '建議將連線放在兩端共同的最內層區域。', 'warning');
+      report(e.id, 'region-owner', 'Place the transition in the innermost region shared by both endpoints.', 'warning');
     if (history(from) && a.length && !b.includes(a[a.length - 1]))
-      report(e.id, 'history-default-region', '歷史狀態的預設目的地位於其他區域。', 'warning');
+      report(e.id, 'history-default-region', 'The history pseudostate has a default target in a different region.', 'warning');
   }
   const seen = new Set<string>(),
     names = new Map<string, string>();
@@ -80,30 +80,30 @@ export function validateUmlDocument(doc: StateMachineDocument): UmlDiagnostic[] 
       enter = incoming.get(n.id) ?? [],
       leave = outgoing.get(n.id) ?? [];
     if (k === 'initial' && enter.length)
-      report(n.id, 'initial-incoming-context', '請確認起點是否需要入線。', 'warning');
+      report(n.id, 'initial-incoming-context', 'Verify whether this initial pseudostate needs an incoming transition.', 'warning');
     if ((k === 'entryPoint' || k === 'exitPoint') && top(n.id))
-      report(n.id, 'boundary-owner-context', '請確認入口或出口所屬的複合狀態。', 'warning');
+      report(n.id, 'boundary-owner-context', 'Verify the composite state that owns this entry or exit point.', 'warning');
     if (n.umlKind === 'submachine' && n.submachine?.displayName) {
       const { id, displayName } = n.submachine;
       if (names.has(id) && names.get(id) !== displayName)
-        report(n.id, 'submachine-name-conflict', '同一子狀態機有不同名稱。', 'warning');
+        report(n.id, 'submachine-name-conflict', 'The same submachine has multiple names.', 'warning');
       names.set(id, displayName);
     }
     if (k === 'initial' || history(k)) {
       const key = JSON.stringify([n.regionId, k]);
-      if (seen.has(key)) report(n.id, 'duplicate-region-pseudostate', '同一區域重複出現 ' + k + '。');
+      if (seen.has(key)) report(n.id, 'duplicate-region-pseudostate', 'Duplicate pseudostate in the same region: ' + k + '。');
       seen.add(key);
-      if (leave.length > 1) report(n.id, 'pseudostate-outgoing', k + ' 最多只能有一條出線。');
+      if (leave.length > 1) report(n.id, 'pseudostate-outgoing', k + ' can have at most one outgoing transition.');
     }
-    if (n.umlKind === 'final' && leave.length) report(n.id, 'final-outgoing', '終點不能有出線。');
+    if (n.umlKind === 'final' && leave.length) report(n.id, 'final-outgoing', 'Final states cannot have outgoing transitions.');
     if (k !== 'fork' && k !== 'join') continue;
     const single = k === 'fork' ? enter : leave;
     const ends = k === 'fork' ? leave.map((e) => e.target) : enter.map((e) => e.source);
-    if (single.length > 1) report(n.id, k + '-cardinality', k + ' 的單線端只能有一條連線。');
+    if (single.length > 1) report(n.id, k + '-cardinality', k + ' can have only one transition on its single-transition side.');
     if (!single.length || ends.length < 2)
-      report(n.id, k + '-incomplete', k + ' 需要一條主線及至少兩條分支。', 'warning');
+      report(n.id, k + '-incomplete', k + ' requires one main transition and at least two branches.', 'warning');
     if (ends.some((a, i) => ends.slice(i + 1).some((b) => !separateBranches(a, b))))
-      report(n.id, k + '-orthogonal-regions', '各分支應連到同一複合狀態下的不同並行區域。');
+      report(n.id, k + '-orthogonal-regions', 'Branches should connect to distinct orthogonal regions of the same composite state.');
   }
   return result;
 }

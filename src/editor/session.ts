@@ -37,7 +37,7 @@ export function openExternalGraph(raw: string | ExternalGraphInput, options?: La
     return {
       doc: backend.loadSavedDocument(raw),
       comparison: null,
-      notice: '這是本工具儲存的檔案，已原樣還原，沒有重新排版。',
+      notice: 'Restored the saved layout without re-layout.',
     };
   }
   const imported = backend.importExternalGraph(raw);

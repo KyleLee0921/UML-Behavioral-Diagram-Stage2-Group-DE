@@ -28,7 +28,7 @@ export function saveStateMachineLayout(
   storage?: Storage,
 ): SavedStateMachineEntry {
   const store = getStorage(storage);
-  if (!store) throw new Error('瀏覽器 localStorage 不可用。');
+  if (!store) throw new Error('Browser storage is unavailable.');
   const safeName = sanitizeDiagramName(name);
   const savedAt = new Date().toISOString();
   const payloadDoc: StateMachineDocument = {

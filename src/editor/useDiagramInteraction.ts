@@ -171,13 +171,13 @@ export function useDiagramInteraction(
       if (!doc || drag.current) return;
       const region = kind === 'region' ? doc.regions.find((item) => item.id === id) : undefined;
       const inside = region ? countContents(doc, id) : 0;
-      const question = `刪除「${region?.label || id}」會一併移除裡面的 ${inside} 個元件和相關連線，確定嗎？`;
+      const question = `Delete "${region?.label || id}", its ${inside} elements, and their transitions?`;
       if (inside > 0 && !window.confirm(question)) return;
       setDoc(deleteElement(doc, kind, id));
       setSelection(null);
       // A transition being drawn may have started at what is now gone.
       setMode('select');
-      notify('已刪除。');
+      notify('Deleted.');
     },
     [doc, setDoc, notify, setMode],
   );
@@ -392,7 +392,7 @@ export function useDiagramInteraction(
           const placement = hits.find(item => !hits.some(other =>
             ('kind' in other ? other.regionId : other.parentId) === item.id));
           if (placement?.displayMode === 'hidden') {
-            notify('請先顯示區域內容再新增元件。');
+            notify('Show the region contents before adding elements.');
             return;
           }
           const regionId = placement?.id ?? projection.focusedSubmachineId ?? null;
@@ -452,7 +452,7 @@ export function useDiagramInteraction(
       setMenu(null);
       if (mode === 'add-state' || node.kind === 'external-placeholder') return;
       if (mode === 'add-transition') {
-        if (node.kind !== 'state') notify('請先展開複合狀態再建立轉移。');
+        if (node.kind !== 'state') notify('Expand the composite state before creating a transition.');
         else pickEndpoint(node.id);
         return;
       }
@@ -483,7 +483,7 @@ export function useDiagramInteraction(
       svgRef.current?.focus({ preventScroll: true });
       if (edge.isPeripheral) return;
       setSelection({ type: 'edge', id: edge.id, waypoint: null });
-      if (edge.isRedirected) notify('這是收合後改接的連線，展開區域後才能編輯路徑。');
+      if (edge.isRedirected) notify('Expand the region to edit the route of this redirected transition.');
     },
 
     onEdgeLabelPointerDown(event, edge, center) {

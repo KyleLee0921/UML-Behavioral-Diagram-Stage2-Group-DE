@@ -28,7 +28,7 @@ it('flattens anonymous wrappers and preserves named lanes, submachines and inter
     regionId: 'control-region',
     submachine: { id: 'motor-controller-v1' },
     behaviors: { defer: ['pause'] },
-    internalTransitions: [{ guard: '資料有效 && ready', sourceInteractionId: 'sensor-sample' }],
+    internalTransitions: [{ guard: 'dataValid && ready', sourceInteractionId: 'sensor-sample' }],
   });
 });
 

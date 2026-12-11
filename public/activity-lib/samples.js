@@ -18,7 +18,7 @@
   // (Finance first, Customer third) so the optimiser has work to do.
   const orderFulfilment = build({
     name: 'order-fulfilment',
-    title: '訂單處理 Order Fulfilment（輸入泳道順序刻意打亂）',
+    title: 'Order Fulfillment (Shuffled Swimlanes)',
     lanes: [['finance', 'Finance'], ['warehouse', 'Warehouse'], ['customer', 'Customer'], ['sales', 'Sales']],
     nodes: [
       ['start', 'customer', '', 'initial'],
@@ -54,37 +54,37 @@
   // Loan application: 4 lanes, loops (missing documents, re-evaluation)
   const loan = build({
     name: 'loan-application',
-    title: '貸款申請 Loan Application（含迴圈）',
+    title: 'Loan Application (With Loops)',
     lanes: [['manager', 'Branch Manager'], ['applicant', 'Applicant'], ['credit', 'Credit Dept.'], ['clerk', 'Bank Clerk']],
     nodes: [
       ['s', 'applicant', '', 'initial'],
-      ['fill', 'applicant', '填寫申請表'],
-      ['submit', 'applicant', '提交文件'],
-      ['recv', 'clerk', '受理申請'],
-      ['docs', 'clerk', '文件齊全?', 'decision'],
-      ['ask', 'clerk', '通知補件'],
-      ['supply', 'applicant', '補交文件'],
-      ['enter', 'clerk', '建檔'],
-      ['score', 'credit', '信用評分'],
-      ['risk', 'credit', '風險等級?', 'decision'],
-      ['collateral', 'credit', '評估擔保品'],
-      ['review', 'manager', '主管審核'],
-      ['approve', 'manager', '核准?', 'decision'],
-      ['reject', 'clerk', '寄送婉拒通知'],
-      ['contract', 'clerk', '準備合約'],
-      ['sign', 'applicant', '簽署合約'],
-      ['disburse', 'clerk', '撥款'],
-      ['getmoney', 'applicant', '收到款項'],
+      ['fill', 'applicant', 'Fill out application'],
+      ['submit', 'applicant', 'Submit documents'],
+      ['recv', 'clerk', 'Receive application'],
+      ['docs', 'clerk', 'Documents complete?', 'decision'],
+      ['ask', 'clerk', 'Request missing documents'],
+      ['supply', 'applicant', 'Submit missing documents'],
+      ['enter', 'clerk', 'Create record'],
+      ['score', 'credit', 'Score credit'],
+      ['risk', 'credit', 'Risk level?', 'decision'],
+      ['collateral', 'credit', 'Assess collateral'],
+      ['review', 'manager', 'Manager review'],
+      ['approve', 'manager', 'Approved?', 'decision'],
+      ['reject', 'clerk', 'Send rejection notice'],
+      ['contract', 'clerk', 'Prepare contract'],
+      ['sign', 'applicant', 'Sign contract'],
+      ['disburse', 'clerk', 'Disburse funds'],
+      ['getmoney', 'applicant', 'Receive funds'],
       ['merge', 'clerk', '', 'merge'],
-      ['archive', 'clerk', '歸檔'],
+      ['archive', 'clerk', 'Archive'],
       ['e', 'clerk', '', 'final'],
     ],
     edges: [
       ['s', 'fill'], ['fill', 'submit'], ['submit', 'recv'], ['recv', 'docs'],
-      ['docs', 'ask', '[缺件]'], ['ask', 'supply'], ['supply', 'docs'], ['docs', 'enter', '[齊全]'],
-      ['enter', 'score'], ['score', 'risk'], ['risk', 'collateral', '[高]'], ['risk', 'review', '[低]'],
-      ['collateral', 'review'], ['review', 'approve'], ['approve', 'reject', '[否]'],
-      ['approve', 'contract', '[是]'], ['approve', 'score', '[重新評估]'], ['contract', 'sign'], ['sign', 'disburse'],
+      ['docs', 'ask', '[Missing]'], ['ask', 'supply'], ['supply', 'docs'], ['docs', 'enter', '[Complete]'],
+      ['enter', 'score'], ['score', 'risk'], ['risk', 'collateral', '[High]'], ['risk', 'review', '[Low]'],
+      ['collateral', 'review'], ['review', 'approve'], ['approve', 'reject', '[No]'],
+      ['approve', 'contract', '[Yes]'], ['approve', 'score', '[Reassess]'], ['contract', 'sign'], ['sign', 'disburse'],
       ['disburse', 'getmoney'], ['getmoney', 'merge'], ['reject', 'merge'], ['merge', 'archive'], ['archive', 'e'],
     ],
   });
@@ -92,7 +92,7 @@
   // A minimal example
   const small = build({
     name: 'small',
-    title: '簡單範例 Small',
+    title: 'Small Example',
     lanes: [['a', 'Student'], ['b', 'System']],
     nodes: [
       ['s', 'a', '', 'initial'], ['login', 'a', 'Log in'], ['auth', 'b', 'Authenticate'],
@@ -164,7 +164,7 @@
     }
     return {
       name: `random-${o.nodes}n-${o.edges}e-${o.lanes}l-s${o.seed}`,
-      title: `隨機 ${o.nodes} 節點 / ${edges.length} 連線 / ${o.lanes} 泳道 (seed ${o.seed})`,
+      title: `Random: ${o.nodes} nodes / ${edges.length} edges / ${o.lanes} swimlanes (seed ${o.seed})`,
       lanes: shuffled, nodes, edges,
     };
   }

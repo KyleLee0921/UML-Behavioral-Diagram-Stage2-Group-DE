@@ -37,16 +37,16 @@
     const where = [];
     const store = ls();
     if (store) {
-      try { store.setItem(PREFIX + name, text); store.setItem(LAST, name); where.push('瀏覽器'); } catch (e) { /* quota */ }
+      try { store.setItem(PREFIX + name, text); store.setItem(LAST, name); where.push('Browser'); } catch (e) { /* quota */ }
     }
     if (await hasServer()) {
       const r = await fetch('api/diagrams/' + encodeURIComponent(name), {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: text,
       });
-      if (!r.ok) throw new Error('伺服器儲存失敗：' + r.status);
-      where.push('伺服器 data/' + name + '.json');
+      if (!r.ok) throw new Error('Server save failed: ' + r.status);
+      where.push('Server data/' + name + '.json');
     }
-    if (!where.length) throw new Error('無法儲存（瀏覽器儲存空間不可用）');
+    if (!where.length) throw new Error('Could not save because browser storage is unavailable.');
     return { name, where };
   }
 
@@ -93,7 +93,7 @@
     }
     const t = d => (d && d.meta && d.meta.savedAt) || '';
     const data = (remote && (!local || t(remote) >= t(local))) ? remote : local;
-    if (!data) throw new Error('找不到 ' + name);
+    if (!data) throw new Error('Could not find ' + name);
     if (store) try { store.setItem(LAST, name); } catch (e) { /* ignore */ }
     return data;
   }

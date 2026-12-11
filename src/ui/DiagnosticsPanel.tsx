@@ -5,7 +5,7 @@ import type { Selection } from '../editor/useDiagramInteraction';
 import type { StateMachineDocument } from '../types/graph';
 import { diagnosticTarget } from './diagnosticTarget';
 
-const TARGET_KINDS = { node: '節點', edge: '轉移', region: '區域' } as const;
+const TARGET_KINDS = { node: 'Node', edge: 'Transition', region: 'Region' } as const;
 
 export interface DiagnosticsPanelProps {
   doc: StateMachineDocument | null;
@@ -16,10 +16,10 @@ export interface DiagnosticsPanelProps {
 export function DiagnosticsPanel({ doc, onSelect }: DiagnosticsPanelProps) {
   const issues = useMemo(() => (doc ? backend.validateUmlDocument(doc) : []), [doc]);
   return (
-    <aside className="diagnostics" aria-label="UML 檢查">
-      <h2>UML 檢查{issues.length > 0 ? `（${issues.length}）` : ''}</h2>
+    <aside className="diagnostics" aria-label="UML Diagnostics">
+      <h2>UML Diagnostics{issues.length > 0 ? ` (${issues.length})` : ''}</h2>
       {issues.length === 0 ? (
-        <p className="hint">{doc ? '沒有發現問題。' : '尚未載入圖形。'}</p>
+        <p className="hint">{doc ? 'No issues found.' : 'No diagram loaded.'}</p>
       ) : (
         <ul>
           {issues.map((issue, index) => {
@@ -27,7 +27,7 @@ export function DiagnosticsPanel({ doc, onSelect }: DiagnosticsPanelProps) {
             return (
               <li key={`${issue.code}-${issue.elementId}-${index}`} className={issue.severity}>
                 <button type="button" onClick={() => target && onSelect(target)}>
-                  <strong>{issue.severity === 'error' ? '錯誤' : '提醒'}</strong>
+                  <strong>{issue.severity === 'error' ? 'Error' : 'Warning'}</strong>
                   {issue.message}
                   <span className="diagnostic-target">
                     {target ? `${TARGET_KINDS[target.type]} ${target.id}` : issue.elementId}

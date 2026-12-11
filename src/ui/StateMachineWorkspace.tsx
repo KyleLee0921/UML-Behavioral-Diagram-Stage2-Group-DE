@@ -61,7 +61,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
     const [docName, setDocName] = useState<string>(initial.document?.meta?.name ?? presets[DEFAULT_PRESET_INDEX]?.name ?? 'state-machine');
     const [selectedPreset, setSelectedPreset] = useState<number>(DEFAULT_PRESET_INDEX);
     const [comparison, setComparison] = useState<LayoutComparison | null>(null);
-    const [status, setStatus] = useState({ text: '載入狀態機範例中…', isError: false });
+    const [status, setStatus] = useState({ text: 'Loading state machine preset…', isError: false });
     const [direction, setDirection] = useState<LayoutDirection>('LR');
     const [savedModalOpen, setSavedModalOpen] = useState(false);
     const [savedList, setSavedList] = useState<SavedStateMachineEntry[]>([]);
@@ -86,7 +86,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
 
     const fail = useCallback(
       (action: string, error: unknown) =>
-        setStatus({ text: `${action}失敗：${error instanceof Error ? error.message : String(error)}`, isError: true }),
+        setStatus({ text: `${action} failed: ${error instanceof Error ? error.message : String(error)}`, isError: true }),
       [],
     );
 
@@ -96,7 +96,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
         persistSharedDocument(storage, session.id, doc);
         dirty.current = false;
       } catch (error) {
-        fail('同步狀態機', error);
+        fail('Sync state machine', error);
       }
     }, [doc, editor.isDragging, fail, session.id, storage]);
 
@@ -126,7 +126,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           editor.reset();
           editor.setViewState(sanitizeView(editor.viewState, next));
         } catch (error) {
-          fail('同步狀態機', error);
+          fail('Sync state machine', error);
         }
       };
       window.addEventListener('storage', sync);
@@ -135,7 +135,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
 
     const openSubmachine = (regionId: string) => {
       if (!doc || !storage) {
-        fail('開啟新視窗', '瀏覽器儲存空間無法使用。');
+        fail('Open in New Window', 'Browser storage is unavailable.');
         return;
       }
       try {
@@ -145,10 +145,10 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
         }
         const url = makeSubmachineWindowUrl(location.href, session.id, newId(), regionId);
         const popup = window.open(url, '_blank', 'popup,width=1100,height=780');
-        if (!popup) throw new Error('請允許彈出式視窗，或在階層導覽中切換視圖。');
+        if (!popup) throw new Error('Allow pop-ups, or switch views in the hierarchy panel.');
         popup.opener = null;
       } catch (error) {
-        fail('開啟新視窗', error);
+        fail('Open in New Window', error);
       }
     };
 
@@ -172,7 +172,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           setComparison(opened.comparison);
           editor.reset();
           if (!replace) requestAnimationFrame(() => editor.fitToView(opened.doc));
-          notify(opened.notice ?? `${action}完成。`);
+          notify(opened.notice ?? `${action} complete.`);
         } catch (error) {
           fail(action, error);
         }
@@ -200,7 +200,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
         const preset = presets[index] ?? presets[0];
         setSelectedPreset(index);
         open(
-          '載入範例',
+          'Load preset',
           () => {
             const opened = openPreset(preset);
             return direction === 'TB' && opened.comparison ? runAutoLayout(opened.doc, { direction }) : opened;
@@ -215,7 +215,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
       if (didInit.current) return;
       didInit.current = true;
       if (initial.document) {
-        notify('已還原狀態機視窗。');
+        notify('State machine view restored.');
         if (!initial.hasSavedView) requestAnimationFrame(() => editor.fitToView(initial.document!, initial.view));
       } else {
         loadPreset(DEFAULT_PRESET_INDEX);
@@ -229,7 +229,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           startOpenRequest();
           const baseName = filename.replace(/(\.smd)?\.json$/i, '') || 'imported-state-machine';
           open(
-            'Smart Open 匯入狀態機',
+            'Import state machine via Smart Open',
             () => {
               const parsed = JSON.parse(text) as { layoutApplied?: unknown; schemaVersion?: unknown };
               if (parsed.layoutApplied === true && (parsed.schemaVersion === '1.0' || parsed.schemaVersion === '1.1')) {
@@ -270,9 +270,9 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
       if (!doc) return;
       try {
         const entry = saveStateMachineLayout(docName, prepareSave(doc));
-        notify(`已儲存「${entry.name}」至瀏覽器 (${new Date(entry.savedAt).toLocaleTimeString()})。`);
+        notify(`Saved "${entry.name}" to browser storage (${new Date(entry.savedAt).toLocaleTimeString()})。`);
       } catch (error) {
-        fail('瀏覽器儲存', error);
+        fail('Browser storage', error);
       }
     };
 
@@ -285,15 +285,15 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
       try {
         const loaded = loadStateMachineLayout(name);
         if (!loaded) {
-          fail('讀取瀏覽器存檔', new Error(`找不到存檔「${name}」`));
+          fail('Open browser save', new Error(`No saved diagram named "${name}"`));
           return;
         }
         startOpenRequest();
-        open('讀取瀏覽器存檔', () => ({ doc: loaded, comparison: null }), name);
+        open('Open browser save', () => ({ doc: loaded, comparison: null }), name);
         setSavedModalOpen(false);
-        notify(`已從瀏覽器原樣還原「${name}」（未重新排版）。`);
+        notify(`Restored "${name}" from browser storage without re-layout.`);
       } catch (error) {
-        fail('讀取瀏覽器存檔', error);
+        fail('Open browser save', error);
       }
     };
 
@@ -306,7 +306,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
       if (!doc) return;
       const filename = `${sanitizeDiagramName(docName) || SAVE_FILE_NAME.replace('.json', '')}.json`;
       downloadFile(filename, backend.exportDocument(prepareSave(doc)), 'application/json');
-      notify(`已匯出 ${filename}。`);
+      notify(`Exported ${filename}。`);
     };
 
     const exportImage = async () => {
@@ -316,21 +316,21 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
         const { exportSvg } = await import('../editor/exportSvg');
         const filename = `${sanitizeDiagramName(docName) || SVG_FILE_NAME.replace('.svg', '')}.svg`;
         downloadFile(filename, exportSvg(graph), 'image/svg+xml;charset=utf-8');
-        notify(`已匯出 ${filename}。`);
+        notify(`Exported ${filename}。`);
       } catch (error) {
-        fail('匯出 SVG', error);
+        fail('Export SVG', error);
       }
     };
 
     const elementName = ELEMENT_OPTIONS.find((option) => option.value === editor.element)?.label;
     const modeHint =
       editor.mode === 'add-state'
-        ? `點畫布放置「${elementName}」（Esc 取消）`
+        ? `Click the canvas to place ${elementName} (Esc to cancel).`
         : editor.mode === 'add-transition'
           ? editor.pendingSource
-            ? '再點目標狀態或複合狀態；點同一個會建立自環（Esc 取消）'
-            : '先點來源狀態或複合狀態（Esc 取消）'
-          : '拖曳節點或空白處、滾輪縮放；點選後在右側改屬性，按 Delete 刪除；點連線後可拖轉折點，雙擊新增，右鍵刪除；區域按右鍵切換顯示模式，畫布聚焦時可按 1、2、3 切換階層';
+            ? 'Click a target state. Click the source again to create a self-transition (Esc to cancel).'
+            : 'Click the source state (Esc to cancel).'
+          : 'Drag nodes to move them or the background to pan. Scroll to zoom. Right-click a region for display options. Press 1, 2, or 3 on the canvas to change hierarchy depth.';
 
     return (
       <div className="workspace">
@@ -351,12 +351,12 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           onSaveBrowser={handleSaveBrowser}
           onOpenSavedDrawer={handleOpenSavedDrawer}
           onImportExternal={(file) =>
-            openFile('匯入外部 JSON', file, (text) => openExternalGraph(text, { direction }))
+            openFile('Import external JSON', file, (text) => openExternalGraph(text, { direction }))
           }
           onSave={save}
-          onLoadSaved={(file) => openFile('載入儲存檔', file, openSavedDocument)}
+          onLoadSaved={(file) => openFile('Open saved file', file, openSavedDocument)}
           onExportSvg={exportImage}
-          onAutoLayout={() => doc && open('自動排版', () => runAutoLayout(doc, { direction }), undefined, false)}
+          onAutoLayout={() => doc && open('Auto Layout', () => runAutoLayout(doc, { direction }), undefined, false)}
           onFitView={() => doc && editor.fitToView(doc)}
           onZoomIn={() => editor.zoomBy(1.2)}
           onZoomOut={() => editor.zoomBy(1 / 1.2)}
@@ -375,7 +375,7 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
               pendingSource={editor.pendingSource}
               handlers={editor.handlers}
             />
-            {!doc && <p className="canvas-hint">載入範例或匯入外部 JSON 開始</p>}
+            {!doc && <p className="canvas-hint">Load a preset or import JSON to get started.</p>}
             {editor.menu && (
               <DisplayMenu menu={editor.menu} onClose={editor.closeMenu}
                 onAction={action => editor.runMenuAction(action, openSubmachine)} />
@@ -383,9 +383,9 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
           </section>
           <div className="side-panel">
             <section className="panel-card">
-              <h2>狀態機文件</h2>
+              <h2>State machine document</h2>
               <label className="inline-field">
-                <span>名稱</span>
+                <span>Name</span>
                 <input
                   type="text"
                   value={docName}
@@ -417,16 +417,16 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
         </footer>
 
         {savedModalOpen && (
-          <div className="unified-modal-backdrop" role="dialog" aria-modal="true" aria-label="開啟已儲存的狀態機">
+          <div className="unified-modal-backdrop" role="dialog" aria-modal="true" aria-label="Saved state machines">
             <div className="unified-modal">
               <div className="unified-modal-head">
-                <h3>開啟已儲存的狀態機（瀏覽器）</h3>
+                <h3>Saved state machines</h3>
                 <button type="button" onClick={() => setSavedModalOpen(false)}>
-                  關閉
+                  Close
                 </button>
               </div>
               {savedList.length === 0 ? (
-                <p className="muted-note">尚未儲存任何狀態機排版。請先點擊「Save to Browser」。</p>
+                <p className="muted-note">No saved state machines. Select Save to Browser to add one.</p>
               ) : (
                 <ul className="saved-items-list">
                   {savedList.map((item) => (
@@ -439,10 +439,10 @@ export const StateMachineWorkspace = forwardRef<DiagramWorkspaceHandle, StateMac
                       </div>
                       <div className="saved-actions">
                         <button type="button" onClick={() => handleLoadBrowserEntry(item.name)}>
-                          開啟
+                          Open
                         </button>
                         <button type="button" onClick={() => handleDeleteBrowserEntry(item.name)}>
-                          刪除
+                          Delete
                         </button>
                       </div>
                     </li>

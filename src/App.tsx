@@ -9,10 +9,10 @@ import { FileButton } from './ui/FileButton';
 import { SequenceWorkspace } from './ui/SequenceWorkspace';
 import { StateMachineWorkspace } from './ui/StateMachineWorkspace';
 
-const TABS: Array<{ id: DiagramKind; label: string; subtitle: string }> = [
-  { id: 'state-machine', label: 'State Machine Diagram', subtitle: '狀態機圖' },
-  { id: 'sequence', label: 'Sequence Diagram', subtitle: '循序圖' },
-  { id: 'activity', label: 'Activity Diagram', subtitle: '活動圖' },
+const TABS: Array<{ id: DiagramKind; label: string }> = [
+  { id: 'state-machine', label: 'State Machine Diagram' },
+  { id: 'sequence', label: 'Sequence Diagram' },
+  { id: 'activity', label: 'Activity Diagram' },
 ];
 
 const KIND_LABELS: Record<DiagramKind, string> = {
@@ -62,13 +62,13 @@ export function App() {
       try {
         parsed = JSON.parse(text);
       } catch {
-        showNotice(`無法開啟「${file.name}」：不是合法的 JSON 檔案。`, true);
+        showNotice(`Cannot open "${file.name}": invalid JSON.`, true);
         return;
       }
 
       const kind = detectDiagramKind(parsed);
       if (!kind) {
-        showNotice(`無法自動辨識「${file.name}」所屬圖表類型（State Machine / Sequence / Activity）。`, true);
+        showNotice(`Could not identify the diagram type for "${file.name}".`, true);
         return;
       }
 
@@ -77,9 +77,9 @@ export function App() {
       requestAnimationFrame(() => {
         targetRef.current?.importJsonText(text, file.name);
       });
-      showNotice(`Smart Open 已辨識為 ${KIND_LABELS[kind]} 並開啟「${file.name}」。`);
+      showNotice(`Smart Open routed "${file.name}" to ${KIND_LABELS[kind]}.`);
     } catch (err) {
-      showNotice(`讀取檔案失敗：${err instanceof Error ? err.message : String(err)}`, true);
+      showNotice(`Could not read file: ${err instanceof Error ? err.message : String(err)}`, true);
     }
   };
 
@@ -91,7 +91,7 @@ export function App() {
           <span className="brand-badge">Stage 2 Unified</span>
         </div>
 
-        <nav className="diagram-tabs" role="tablist" aria-label="圖表類型切換">
+        <nav className="diagram-tabs" role="tablist" aria-label="Diagram type">
           {TABS.map((tab) => {
             const selected = activeTab === tab.id;
             return (
@@ -104,7 +104,6 @@ export function App() {
                 onClick={() => setActiveTab(tab.id)}
               >
                 <span>{tab.label}</span>
-                <span className="tab-sub">{tab.subtitle}</span>
               </button>
             );
           })}
@@ -114,7 +113,7 @@ export function App() {
           <FileButton
             label="Open File (Smart)"
             className="btn-smart-open"
-            title="開啟任意 State Machine / Sequence / Activity JSON 或 *.smd.json，自動辨識圖種並切換分頁"
+            title="Open a UML JSON or .smd.json file and switch to its workspace"
             onFile={handleSmartOpen}
           />
         </div>
@@ -127,7 +126,7 @@ export function App() {
           aria-live="polite"
         >
           <span>{globalNotice.text}</span>
-          <button type="button" onClick={() => setGlobalNotice(null)} aria-label="關閉通知">
+          <button type="button" onClick={() => setGlobalNotice(null)} aria-label="Dismiss notification">
             ×
           </button>
         </div>

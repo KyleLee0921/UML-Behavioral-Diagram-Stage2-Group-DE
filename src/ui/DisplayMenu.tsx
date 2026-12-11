@@ -2,15 +2,15 @@ import { useLayoutEffect, useRef } from 'react';
 import type { ContextAction, ContextMenu } from '../editor/useDiagramInteraction';
 import type { SubmachineDisplayMode } from '../types/graph';
 
-const labels: Record<ContextAction, [string, string]> = {
-  collapse: ['收合子機', 'Collapse Submachine'],
-  fade: ['淡化內容', 'Fade Submachine'],
-  hide: ['隱藏內容', 'Hide Submachine Contents'],
-  restore: ['恢復正常顯示', 'Show Submachine Normally'],
-  expand: ['展開子機', 'Expand Submachine'],
-  'expand-full': ['展開子機', 'Expand Submachine'],
-  compact: ['緊湊展開', 'Expand Compactly'],
-  'open-window': ['在新視窗開啟', 'Open in New Window'],
+const labels: Record<ContextAction, string> = {
+  collapse: 'Collapse Submachine',
+  fade: 'Fade Submachine',
+  hide: 'Hide Submachine Contents',
+  restore: 'Show Submachine Normally',
+  expand: 'Expand Submachine',
+  'expand-full': 'Expand Submachine',
+  compact: 'Expand Compactly',
+  'open-window': 'Open in New Window',
 };
 const actions: Record<SubmachineDisplayMode, ContextAction[]> = {
   expanded: ['collapse', 'fade', 'hide', 'open-window'],
@@ -56,9 +56,9 @@ export function DisplayMenu({ menu, onAction, onClose }: {
     }}>
     <div className="context-menu-header">Submachine Display</div>
     {actions[menu.displayMode].map(action => (
-      <button key={action} type="button" role="menuitem" aria-label={labels[action][1]}
+      <button key={action} type="button" role="menuitem"
         onClick={() => onAction(action)}>
-        {labels[action][0]}<small>{labels[action][1]}</small>
+        {labels[action]}
       </button>
     ))}
   </div>;

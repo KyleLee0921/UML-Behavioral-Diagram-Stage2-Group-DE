@@ -47,7 +47,7 @@ export function DiagramCanvas({
     <svg
       ref={svgRef}
       tabIndex={0}
-      aria-label="狀態機畫布"
+      aria-label="State machine canvas"
       className={`diagram-canvas mode-${mode}`}
       onPointerDown={handlers.onBackgroundPointerDown}
       onContextMenu={handlers.onBackgroundContextMenu}

@@ -37,10 +37,10 @@ export function Toolbar(props: ToolbarProps) {
   const toggle = (mode: Mode) => props.onModeChange(props.mode === mode ? 'select' : mode);
 
   return (
-    <nav className="toolbar" aria-label="狀態機工具列">
+    <nav className="toolbar" aria-label="State machine toolbar">
       <div className="toolbar-group">
         <select
-          aria-label="狀態機範例"
+          aria-label="State machine preset"
           value={props.selectedPreset}
           onChange={(event) => {
             const idx = Number(event.target.value);
@@ -65,37 +65,37 @@ export function Toolbar(props: ToolbarProps) {
           className="btn-accent"
           onClick={props.onSaveBrowser}
           disabled={!props.hasDocument}
-          title="將目前排版儲存至瀏覽器 localStorage"
+          title="Save the current layout to browser storage"
         >
           Save to Browser
         </button>
-        <button type="button" onClick={props.onOpenSavedDrawer} title="開啟瀏覽器中已儲存的狀態機排版">
-          開啟瀏覽器存檔
+        <button type="button" onClick={props.onOpenSavedDrawer} title="Open a state machine layout from browser storage">
+          Open Browser Save
         </button>
-        <FileButton label="Import External JSON" onFile={props.onImportExternal} title="匯入外部邏輯圖 JSON 或 *.smd.json 並自動排版" />
+        <FileButton label="Import External JSON" onFile={props.onImportExternal} title="Import external graph JSON or .smd.json and apply automatic layout" />
         <button
           type="button"
           data-save-json
           onClick={props.onSave}
           disabled={!props.hasDocument}
-          title="下載狀態機 JSON 存檔 (Ctrl+S)"
+          title="Download state machine JSON (Ctrl+S)"
         >
           Save JSON
         </button>
-        <FileButton label="Open JSON" onFile={props.onLoadSaved} title="原樣還原先前儲存的狀態機 JSON 檔案" />
-        <button type="button" onClick={props.onExportSvg} disabled={!props.hasDocument} title="匯出獨立 UML SVG 圖片">
+        <FileButton label="Open JSON" onFile={props.onLoadSaved} title="Restore a state machine JSON file with its saved layout" />
+        <button type="button" onClick={props.onExportSvg} disabled={!props.hasDocument} title="Export a standalone UML SVG">
           Export SVG
         </button>
       </div>
 
       <div className="toolbar-group">
         <select
-          aria-label="排版方向"
+          aria-label="Layout direction"
           value={props.direction}
           onChange={(event) => props.onDirectionChange(event.target.value === 'TB' ? 'TB' : 'LR')}
         >
-          <option value="LR">左→右 (LR)</option>
-          <option value="TB">上→下 (TB)</option>
+          <option value="LR">Left to right (LR)</option>
+          <option value="TB">Top to bottom (TB)</option>
         </select>
         <button type="button" onClick={props.onAutoLayout} disabled={!props.hasDocument}>
           Auto Layout
@@ -104,7 +104,7 @@ export function Toolbar(props: ToolbarProps) {
 
       <div className="toolbar-group">
         <select
-          aria-label="元件類型"
+          aria-label="Element type"
           value={props.element}
           onChange={(event) => {
             const next = ELEMENT_OPTIONS.find((option) => option.value === event.target.value);
@@ -123,7 +123,7 @@ export function Toolbar(props: ToolbarProps) {
           onClick={() => toggle('add-state')}
           disabled={!props.hasDocument}
         >
-          + 元件
+          + Element
         </button>
         <button
           type="button"
@@ -135,8 +135,8 @@ export function Toolbar(props: ToolbarProps) {
         </button>
       </div>
 
-      <div className="toolbar-group" role="group" aria-label="顯示階層">
-        <span>階層</span>
+      <div className="toolbar-group" role="group" aria-label="Hierarchy depth">
+        <span>Hierarchy</span>
         {([1, 2, 3] as const).map(depth => (
           <button key={depth} type="button" aria-pressed={props.hierarchyDepth === depth}
             disabled={!props.hasDocument} onClick={() => props.onHierarchyDepth(depth)}>
@@ -145,18 +145,18 @@ export function Toolbar(props: ToolbarProps) {
         ))}
         {props.showExternalConnections !== undefined && (
           <button type="button" aria-pressed={props.showExternalConnections}
-            onClick={props.onToggleExternalConnections}>外部連線</button>
+            onClick={props.onToggleExternalConnections}>External Connections</button>
         )}
       </div>
 
       <div className="toolbar-group">
-        <button type="button" onClick={props.onZoomOut} disabled={!props.hasDocument} title="縮小">
+        <button type="button" onClick={props.onZoomOut} disabled={!props.hasDocument} title="Zoom out">
           −
         </button>
-        <span className="zoom-badge" aria-label="縮放比例">
+        <span className="zoom-badge" aria-label="Zoom level">
           {props.zoomPercent}%
         </span>
-        <button type="button" onClick={props.onZoomIn} disabled={!props.hasDocument} title="放大">
+        <button type="button" onClick={props.onZoomIn} disabled={!props.hasDocument} title="Zoom in">
           +
         </button>
         <button type="button" onClick={props.onFitView} disabled={!props.hasDocument}>

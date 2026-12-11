@@ -193,7 +193,7 @@ function growAncestors(regions: RegionNode[], regionId: string): RegionNode[] {
 
 // --- creating ---------------------------------------------------------------
 
-const NO_ROOM = '這個正交區域放不下這個元件，請放到較寬的區域。';
+const NO_ROOM = 'This orthogonal region is too small for the element. Try a larger region.';
 
 /** Refuse a new state that would reach into the neighbouring parallel region. */
 function keptInRegion(doc: StateMachineDocument, nodeId: string): StateMachineDocument {
@@ -371,7 +371,7 @@ export function addOrthogonalRegion(
 ): Created {
   const composite = doc.regions.find((region) => region.id === compositeId);
   if (!composite || composite.role === 'orthogonal-region' || composite.collapsed) {
-    throw new Error('只有展開中的複合狀態可以加入正交區域。');
+    throw new Error('Expand the composite state to add an orthogonal region.');
   }
   const taken = [...doc.nodes, ...doc.edges, ...doc.regions].map((item) => item.id);
   const nextRegion = (used: string[]) => {

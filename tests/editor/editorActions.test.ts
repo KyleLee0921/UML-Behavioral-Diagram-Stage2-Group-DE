@@ -389,13 +389,13 @@ describe('parallel regions too narrow for a new element', () => {
   // 36px: the box itself would cross the divider. 65px: only its name would.
   it.each([36, 65])('refuses a composite that a %ipx region cannot hold', (width) => {
     const doc = narrow(width);
-    expect(() => createComposite(doc, middleOf(doc, 'l0'))).toThrow(/放不下/);
+    expect(() => createComposite(doc, middleOf(doc, 'l0'))).toThrow(/too small/);
   });
 
   it('refuses a state squeezed between two dividers, but not a small pseudostate', () => {
     const doc = narrow(65, 'middle');
-    expect(() => createState(doc, middleOf(doc, 'l1'))).toThrow(/放不下/);
-    expect(() => createVertex(doc, middleOf(doc, 'l1'), 'submachine')).toThrow(/放不下/);
+    expect(() => createState(doc, middleOf(doc, 'l1'))).toThrow(/too small/);
+    expect(() => createVertex(doc, middleOf(doc, 'l1'), 'submachine')).toThrow(/too small/);
     expect(() => createVertex(doc, middleOf(doc, 'l1'), 'choice')).not.toThrow();
     // At the end of the row a region can still grow outwards.
     const end = narrow(65);

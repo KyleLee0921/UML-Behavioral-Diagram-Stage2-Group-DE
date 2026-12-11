@@ -280,9 +280,9 @@ describe('Inspector', () => {
         onToggleCollapse={() => {}}
       />,
     );
-    expect(html).toContain('>複合狀態</option>');
-    expect(html).not.toContain('>一般區域</option>');
-    expect(html).not.toContain('>正交區域</option>');
+    expect(html).toContain('>Composite State</option>');
+    expect(html).not.toContain('>Ordinary Region</option>');
+    expect(html).not.toContain('>Orthogonal Region</option>');
   });
 
   it('shows an imported top-level parallel region as what it is', () => {
@@ -297,7 +297,7 @@ describe('Inspector', () => {
         onToggleCollapse={() => {}}
       />,
     );
-    expect(html).toContain('<option value="orthogonal-region" selected="">正交區域</option>');
+    expect(html).toContain('<option value="orthogonal-region" selected="">Orthogonal Region</option>');
   });
 
   it('offers to delete what is selected', () => {
@@ -311,13 +311,13 @@ describe('Inspector', () => {
         onDelete={() => {}}
       />,
     );
-    expect(html).toContain('刪除此狀態');
-    expect(inspect('node', 'busy')).not.toContain('刪除此狀態');
+    expect(html).toContain('Delete state');
+    expect(inspect('node', 'busy')).not.toContain('Delete state');
   });
 
   it('can add a parallel region to a composite, but not to a parallel region', () => {
-    expect(inspect('region', 'op')).toContain('新增正交區域');
-    expect(inspect('region', 'first')).not.toContain('新增正交區域');
+    expect(inspect('region', 'op')).toContain('Add orthogonal region');
+    expect(inspect('region', 'first')).not.toContain('Add orthogonal region');
   });
 });
 
@@ -328,8 +328,8 @@ describe('DiagnosticsPanel', () => {
     const doc = umlDoc();
     doc.edges.push({ id: 'bad', source: 'done', target: 'busy', waypoints: [] });
     const html = panel(doc);
-    expect(html).toContain('終點不能有出線。');
-    expect(html).toContain('>節點 done</span>');
+    expect(html).toContain('Final states cannot have outgoing transitions.');
+    expect(html).toContain('>Node done</span>');
   });
 
   it('picks the transition a warning is about, even when a state shares its id', () => {
@@ -348,14 +348,14 @@ describe('DiagnosticsPanel', () => {
     const [issue] = backend.validateUmlDocument(doc);
     expect(issue.elementId).toBe('duplicate');
     expect(diagnosticTarget(doc, issue)).toEqual({ type: 'edge', id: 'duplicate', waypoint: null });
-    expect(panel(doc)).toContain('>轉移 duplicate</span>');
+    expect(panel(doc)).toContain('>Transition duplicate</span>');
     // A rule about the state itself still means the state.
     expect(diagnosticTarget(doc, { ...issue, code: 'uml-final-outgoing' })).toEqual({ type: 'node', id: 'duplicate' });
   });
 
   it('says so when there is nothing to report', () => {
     expect(panel({ schemaVersion: '1.1', layoutApplied: true, nodes: [], edges: [], regions: [] })).toContain(
-      '沒有發現問題',
+      'No issues found',
     );
   });
 });

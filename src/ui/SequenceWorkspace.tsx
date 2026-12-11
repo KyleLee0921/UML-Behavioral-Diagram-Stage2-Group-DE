@@ -39,7 +39,7 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
     const [modelSummary, setModelSummary] = useState<SequenceLayoutModel | null>(null);
     const [zoomPercent, setZoomPercent] = useState(100);
     const [isDirty, setIsDirty] = useState(false);
-    const [status, setStatus] = useState({ text: '載入循序圖範例中…', isError: false });
+    const [status, setStatus] = useState({ text: 'Loading sequence diagram preset…', isError: false });
     const [savedModalOpen, setSavedModalOpen] = useState(false);
     const [savedIds, setSavedIds] = useState<string[]>([]);
 
@@ -55,7 +55,7 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
           onChange(nextModel) {
             setModelSummary(nextModel);
             setIsDirty(true);
-            setStatus({ text: '有未儲存的修改（點擊 Save to Browser 儲存至瀏覽器，或 Ctrl+S 下載 JSON）', isError: false });
+            setStatus({ text: 'Unsaved changes. Use Save to Browser or Ctrl+S to download JSON.', isError: false });
           },
         });
       }
@@ -76,12 +76,12 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
 
         if (source === 'saved') {
           const savedTime = model.savedAt ? ` (${new Date(model.savedAt).toLocaleTimeString()})` : '';
-          setStatus({ text: `已還原儲存的版面「${model.diagramId}」${savedTime}`, isError: false });
+          setStatus({ text: `Restored layout "${model.diagramId}"${savedTime}`, isError: false });
         } else {
           const unwanted = model.layoutMeta?.cost?.unwantedLifelines;
-          const info = unwanted !== undefined ? `，無關生命線：${unwanted}` : '';
+          const info = unwanted !== undefined ? `, unrelated lifelines: ${unwanted}` : '';
           setStatus({
-            text: `已完成自動排版「${model.diagramId}」（${model.layoutMeta?.orderingMethod ?? 'auto'}${info}）`,
+            text: `Automatically laid out "${model.diagramId}" (${model.layoutMeta?.orderingMethod ?? 'auto'}${info})`,
             isError: false,
           });
         }
@@ -100,14 +100,14 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
           setIsDirty(true);
           const kindMsg =
             source === 'imported-layout'
-              ? `已原樣匯入循序圖存檔「${model.diagramId}」（未重新排版）`
+              ? `Restored sequence diagram "${model.diagramId}" without re-layout.`
               : source === 'imported-pretty'
-                ? `已透過 Pretty 轉接器匯入並排版「${model.diagramId}」(${filename})`
-                : `已匯入原始循序圖「${model.diagramId}」並完成自動排版`;
+                ? `Imported and laid out "${model.diagramId}" via the Pretty adapter (${filename})`
+                : `Imported and automatically laid out "${model.diagramId}".`;
           setStatus({ text: kindMsg, isError: false });
         } catch (err) {
           setStatus({
-            text: `匯入失敗：${err instanceof Error ? err.message : String(err)}`,
+            text: `Import failed: ${err instanceof Error ? err.message : String(err)}`,
             isError: true,
           });
         }
@@ -141,7 +141,7 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
       setModelSummary(saved);
       setIsDirty(false);
       setStatus({
-        text: `已儲存「${saved.diagramId}」至瀏覽器 (${saved.savedAt ? new Date(saved.savedAt).toLocaleTimeString() : 'just now'})`,
+        text: `Saved "${saved.diagramId}" to browser storage (${saved.savedAt ? new Date(saved.savedAt).toLocaleTimeString() : 'just now'})`,
         isError: false,
       });
     };
@@ -154,7 +154,7 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
     const handleLoadSavedId = (diagramId: string) => {
       const loaded = loadLayout(diagramId);
       if (!loaded) {
-        setStatus({ text: `找不到已儲存的循序圖「${diagramId}」`, isError: true });
+        setStatus({ text: `No saved sequence diagram named "${diagramId}".`, isError: true });
         return;
       }
       const presetIdx = BUILTIN_DEMOS.findIndex((d) => d.id === diagramId);
@@ -165,7 +165,7 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
       setModelSummary(loaded);
       setIsDirty(false);
       setSavedModalOpen(false);
-      setStatus({ text: `已從瀏覽器原樣還原「${diagramId}」（未重新排版）`, isError: false });
+      setStatus({ text: `Restored "${diagramId}" from browser storage without re-layout.`, isError: false });
     };
 
     const handleDeleteSavedId = (diagramId: string) => {
@@ -182,13 +182,13 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
         openedModelRef.current = JSON.parse(JSON.stringify(fresh)) as SequenceLayoutModel;
         setModelSummary(fresh);
         setIsDirty(false);
-        setStatus({ text: `已重設「${fresh.diagramId}」為自動最佳排列`, isError: false });
+        setStatus({ text: `Recalculated the lifeline order for "${fresh.diagramId}".`, isError: false });
       } else if (openedModelRef.current) {
         const reverted = JSON.parse(JSON.stringify(openedModelRef.current)) as SequenceLayoutModel;
         editorRef.current.setModel(reverted);
         setModelSummary(reverted);
         setIsDirty(false);
-        setStatus({ text: `已還原為剛開啟時的版面「${reverted.diagramId}」`, isError: false });
+        setStatus({ text: `Restored the original layout of "${reverted.diagramId}".`, isError: false });
       }
     };
 
@@ -197,7 +197,7 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
       const model = editorRef.current.getModel();
       const filename = `${model.diagramId || 'sequence-diagram'}-layout.json`;
       downloadFile(filename, serializeLayout(model), 'application/json');
-      setStatus({ text: `已匯出 ${filename}`, isError: false });
+      setStatus({ text: `Exported ${filename}`, isError: false });
     };
 
     const handleExportSvg = () => {
@@ -205,7 +205,7 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
       const model = editorRef.current.getModel();
       const filename = `${model.diagramId || 'sequence-diagram'}.svg`;
       downloadFile(filename, editorRef.current.exportSvg(), 'image/svg+xml;charset=utf-8');
-      setStatus({ text: `已匯出 ${filename}`, isError: false });
+      setStatus({ text: `Exported ${filename}`, isError: false });
     };
 
     const handleImportFile = (file: File) => {
@@ -213,7 +213,7 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
         (text) => importJsonText(text, file.name),
         (err: unknown) =>
           setStatus({
-            text: `讀取檔案失敗：${err instanceof Error ? err.message : String(err)}`,
+            text: `Could not read file: ${err instanceof Error ? err.message : String(err)}`,
             isError: true,
           }),
       );
@@ -228,10 +228,10 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
 
     return (
       <div className="workspace sequence-workspace">
-        <nav className="toolbar" aria-label="循序圖工具列">
+        <nav className="toolbar" aria-label="Sequence diagram toolbar">
           <div className="toolbar-group">
             <select
-              aria-label="循序圖範例"
+              aria-label="Sequence diagram preset"
               value={selectedPreset}
               onChange={(event) => openPresetByIndex(Number(event.target.value))}
             >
@@ -248,28 +248,28 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
               type="button"
               className={isDirty ? 'btn-accent is-dirty' : 'btn-accent'}
               onClick={handleSaveBrowser}
-              title="將目前循序圖排版儲存至瀏覽器 localStorage"
+              title="Save the current layout to browser storage"
             >
               Save to Browser
             </button>
-            <button type="button" onClick={handleOpenSavedDrawer} title="開啟瀏覽器中已儲存的循序圖">
-              開啟瀏覽器存檔
+            <button type="button" onClick={handleOpenSavedDrawer} title="Open a sequence diagram from browser storage">
+              Open Browser Save
             </button>
             <FileButton
               label="Open JSON"
               onFile={handleImportFile}
-              title="開啟 Sequence LayoutModel、RawDiagram 或 Pretty Sequence JSON"
+              title="Open Sequence LayoutModel, RawDiagram, or Pretty Sequence JSON"
             />
-            <button type="button" data-save-json onClick={handleExportJson} title="下載循序圖 JSON 存檔 (Ctrl+S)">
+            <button type="button" data-save-json onClick={handleExportJson} title="Download sequence diagram JSON (Ctrl+S)">
               Save JSON
             </button>
-            <button type="button" onClick={handleExportSvg} title="匯出獨立 UML 2.5.1 SVG 圖片">
+            <button type="button" onClick={handleExportSvg} title="Export a standalone UML 2.5.1 SVG">
               Export SVG
             </button>
           </div>
 
           <div className="toolbar-group">
-            <button type="button" onClick={handleResetLayout} title="重新計算生命線最佳排列">
+            <button type="button" onClick={handleResetLayout} title="Recalculate the lifeline order">
               Auto Layout
             </button>
           </div>
@@ -290,16 +290,16 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
           </div>
 
           <div className="toolbar-group">
-            <button type="button" onClick={() => handleZoomBy(1 / 1.15)} title="縮小">
+            <button type="button" onClick={() => handleZoomBy(1 / 1.15)} title="Zoom out">
               −
             </button>
-            <span className="zoom-badge" aria-label="循序圖縮放比例">
+            <span className="zoom-badge" aria-label="Sequence diagram zoom level">
               {zoomPercent}%
             </span>
-            <button type="button" onClick={() => handleZoomBy(1.15)} title="放大">
+            <button type="button" onClick={() => handleZoomBy(1.15)} title="Zoom in">
               +
             </button>
-            <button type="button" onClick={() => editorRef.current?.fitToContainer()} title="縮放至符合視窗">
+            <button type="button" onClick={() => editorRef.current?.fitToContainer()} title="Fit the diagram to the viewport">
               Fit to View
             </button>
           </div>
@@ -312,7 +312,7 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
 
           <div className="side-panel">
             <section className="panel-card">
-              <h2>循序圖資訊</h2>
+              <h2>Sequence Diagram Details</h2>
               {modelSummary ? (
                 <dl className="summary-list">
                   <div>
@@ -321,7 +321,7 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
                   </div>
                   {modelSummary.title && (
                     <div>
-                      <dt>標題</dt>
+                      <dt>Title</dt>
                       <dd>{modelSummary.title}</dd>
                     </div>
                   )}
@@ -343,32 +343,32 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
                   </div>
                 </dl>
               ) : (
-                <p className="muted-note">尚無資料</p>
+                <p className="muted-note">No diagram loaded.</p>
               )}
             </section>
 
             {cost && (
               <section className="panel-card">
-                <h2>自動排列成本指標</h2>
+                <h2>Automatic Ordering Metrics</h2>
                 <dl className="summary-list">
                   <div>
-                    <dt>最佳化方法</dt>
+                    <dt>Optimization method</dt>
                     <dd>{modelSummary?.layoutMeta?.orderingMethod ?? 'auto'}</dd>
                   </div>
                   <div>
-                    <dt>總成本 (Total)</dt>
+                    <dt>Total cost</dt>
                     <dd>{cost.total}</dd>
                   </div>
                   <div>
-                    <dt>Fragment 總寬度</dt>
+                    <dt>Total fragment width</dt>
                     <dd>{cost.fragmentWidth}</dd>
                   </div>
                   <div>
-                    <dt>Message 總跨度</dt>
+                    <dt>Total message span</dt>
                     <dd>{cost.messageLength}</dd>
                   </div>
                   <div>
-                    <dt>無關生命線穿入</dt>
+                    <dt>Unrelated lifeline crossings</dt>
                     <dd>{cost.unwantedLifelines}</dd>
                   </div>
                 </dl>
@@ -376,13 +376,13 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
             )}
 
             <section className="panel-card">
-              <h2>操作說明</h2>
+              <h2>Controls</h2>
               <ul className="hint-list">
-                <li>水平拖曳 <b>Lifeline</b> 可即時重排順序並自動調整 Fragment 寬度</li>
-                <li>垂直拖曳 <b>Message</b> 可調整時間順序；雙擊可編輯名稱與 8 種 UML 箭頭</li>
-                <li>拖曳 <b>Fragment</b> 五角形標籤移動位置、右下角縮放、拖曳虛線調整 Operand 位置</li>
-                <li>畫布空白處按<b>右鍵</b>可快速建立各式 Combined Fragment 或 Ref</li>
-                <li>直接用<b>滑鼠滾輪</b>縮放（空白處拖曳可平移），或使用工具列按鈕與 <b>Fit to View</b></li>
+                <li>Drag a <b>lifeline</b> horizontally to reorder it and resize fragments.</li>
+                <li>Drag a <b>message</b> vertically to change its order. Double-click to edit its name and UML arrow type.</li>
+                <li>Drag a <b>fragment</b> by its tab to move it, its lower-right corner to resize it, or a dashed line to move an operand boundary.</li>
+                <li><b>Right-click</b> the canvas background to add a combined fragment or reference.</li>
+                <li>Use the <b>mouse wheel</b> to zoom, drag the background to pan, or use the toolbar and <b>Fit to View</b>.</li>
               </ul>
             </section>
           </div>
@@ -393,21 +393,21 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
             {status.text}
           </span>
           <span className="mode-hint">
-            拖曳生命線與訊息調整位置 · 雙擊元件編輯屬性 · 右鍵新增 Fragment · 支援 Pretty Sequence JSON 匯入
+            Drag lifelines and messages to reposition them. Double-click to edit and right-click to add a fragment.
           </span>
         </footer>
 
         {savedModalOpen && (
-          <div className="unified-modal-backdrop" role="dialog" aria-modal="true" aria-label="開啟已儲存的循序圖">
+          <div className="unified-modal-backdrop" role="dialog" aria-modal="true" aria-label="Saved Sequence Diagrams">
             <div className="unified-modal">
               <div className="unified-modal-head">
-                <h3>開啟已儲存的循序圖（瀏覽器）</h3>
+                <h3>Saved Sequence Diagrams</h3>
                 <button type="button" onClick={() => setSavedModalOpen(false)}>
-                  關閉
+                  Close
                 </button>
               </div>
               {savedIds.length === 0 ? (
-                <p className="muted-note">尚未儲存任何循序圖排版。請先點擊「Save to Browser」。</p>
+                <p className="muted-note">No saved sequence diagrams. Select Save to Browser to add one.</p>
               ) : (
                 <ul className="saved-items-list">
                   {savedIds.map((id) => (
@@ -415,10 +415,10 @@ export const SequenceWorkspace = forwardRef<DiagramWorkspaceHandle, SequenceWork
                       <strong>{id}</strong>
                       <div className="saved-actions">
                         <button type="button" onClick={() => handleLoadSavedId(id)}>
-                          開啟
+                          Open
                         </button>
                         <button type="button" onClick={() => handleDeleteSavedId(id)}>
-                          刪除
+                          Delete
                         </button>
                       </div>
                     </li>

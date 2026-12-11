@@ -79,7 +79,7 @@ function Hidden(props: { checked: boolean | undefined; onChange: (value: true | 
         checked={props.checked ?? false}
         onChange={(event) => props.onChange(event.target.checked || undefined)}
       />
-      不顯示名稱
+      Hide name
     </label>
   );
 }
@@ -94,10 +94,10 @@ function DeleteButton(props: Pick<InspectorProps, 'onDelete'> & { kind: ElementK
 }
 
 const BEHAVIOR_LISTS = [
-  { key: 'entry', label: 'entry（每行一項）' },
-  { key: 'do', label: 'do（每行一項）' },
-  { key: 'exit', label: 'exit（每行一項）' },
-  { key: 'defer', label: 'defer（每行一項）' },
+  { key: 'entry', label: 'entry (one per line)' },
+  { key: 'do', label: 'do (one per line)' },
+  { key: 'exit', label: 'exit (one per line)' },
+  { key: 'defer', label: 'defer (one per line)' },
 ] as const;
 
 function BehaviorFields(props: {
@@ -152,7 +152,7 @@ function InternalTransitionFields(props: {
   };
   return (
     <fieldset>
-      <legend>內部轉移</legend>
+      <legend>Internal Transitions</legend>
       {items.map((item) => (
         <div key={item.id} className="internal-transition">
           <ListField
@@ -170,12 +170,12 @@ function InternalTransitionFields(props: {
               props.onChange(rest.length > 0 ? rest : undefined);
             }}
           >
-            刪除此內部轉移
+            Delete internal transition
           </button>
         </div>
       ))}
       <button type="button" onClick={add}>
-        新增內部轉移
+        Add internal transition
       </button>
     </fieldset>
   );
@@ -192,9 +192,9 @@ function VertexForm({
   const choice = vertexChoiceOf(node);
   return (
     <>
-      <h2>狀態屬性</h2>
+      <h2>State Properties</h2>
       <label className="field">
-        <span>類型</span>
+        <span>Type</span>
         <select
           value={choice}
           onChange={(event) => {
@@ -209,19 +209,19 @@ function VertexForm({
           ))}
         </select>
       </label>
-      <TextField label="名稱" value={node.label} onChange={(label) => set({ label })} />
+      <TextField label="Name" value={node.label} onChange={(label) => set({ label })} />
       <Hidden checked={node.anonymous} onChange={(anonymous) => set({ anonymous })} />
       {choice === 'submachine' && (
         <>
           <TextField
-            label="子狀態機名稱"
+            label="Submachine name"
             value={node.submachine?.displayName}
             onChange={(displayName) =>
               set({ submachine: { id: node.submachine?.id ?? `${node.id}-ref`, displayName } })
             }
           />
           <TextField
-            label="參照 ID"
+            label="Reference ID"
             value={node.submachine?.id}
             onChange={(id) => set({ submachine: { ...node.submachine, id: id ?? `${node.id}-ref` } })}
           />
@@ -237,7 +237,7 @@ function VertexForm({
           />
         </>
       )}
-      <DeleteButton onDelete={onDelete} kind="node" id={node.id} label="刪除此狀態" />
+      <DeleteButton onDelete={onDelete} kind="node" id={node.id} label="Delete state" />
     </>
   );
 }
@@ -251,27 +251,27 @@ function TransitionForm({
   const set = (patch: Parameters<typeof updateEdge>[2]) => onChange(updateEdge(doc, edge.id, patch));
   return (
     <>
-      <h2>轉移屬性</h2>
+      <h2>Transition Properties</h2>
       <p className="hint">
         {edge.source} → {edge.target}
       </p>
       <ListField
-        label="Triggers（逗號分隔）"
+        label="Triggers (comma separated)"
         separator=","
         value={edge.triggers}
         onChange={(triggers) => set({ triggers })}
       />
       <TextField label="Guard" value={edge.guard} onChange={(guard) => set({ guard })} />
       <TextField label="Effect" value={edge.effect} onChange={(effect) => set({ effect })} />
-      <TextField label="標籤文字" value={edge.label} onChange={(label) => set({ label })} />
-      <p className="hint">填了 Triggers、Guard 或 Effect 時，圖上顯示它們的組合，不顯示標籤文字。</p>
+      <TextField label="Label" value={edge.label} onChange={(label) => set({ label })} />
+      <p className="hint">Triggers, guard, and effect take precedence over the custom label.</p>
       {edge.sourceText !== undefined && (
         <>
-          <TextField label="原始文字" value={edge.sourceText} onChange={(sourceText) => set({ sourceText })} />
-          <p className="hint">匯入時的原文，優先顯示；修改 Triggers、Guard 或 Effect 會取代它。</p>
+          <TextField label="Source text" value={edge.sourceText} onChange={(sourceText) => set({ sourceText })} />
+          <p className="hint">Imported source text takes precedence. Editing triggers, guard, or effect replaces it.</p>
         </>
       )}
-      <DeleteButton onDelete={onDelete} kind="edge" id={edge.id} label="刪除此轉移" />
+      <DeleteButton onDelete={onDelete} kind="edge" id={edge.id} label="Delete transition" />
     </>
   );
 }
@@ -292,27 +292,27 @@ function RegionForm({
   const split = doc.regions.some((item) => item.parentId === region.id && item.role === 'orthogonal-region');
   return (
     <>
-      <h2>區域屬性</h2>
+      <h2>Region Properties</h2>
       <label className="field">
-        <span>類型</span>
+        <span>Type</span>
         {/* A region without a role is drawn, and listed, as a composite state. */}
         <select value={region.role ?? 'composite'} onChange={(event) => set({ role: event.target.value as RegionRole })}>
-          <option value="composite">複合狀態</option>
+          <option value="composite">Composite State</option>
           {/* An imported machine can have parallel regions at the top level, with no parent. */}
-          {(orthogonal || (region.parentId !== null && !split)) && <option value="orthogonal-region">正交區域</option>}
+          {(orthogonal || (region.parentId !== null && !split)) && <option value="orthogonal-region">Orthogonal Region</option>}
         </select>
       </label>
-      <TextField label="名稱" value={region.label} onChange={(label) => set({ label })} />
+      <TextField label="Name" value={region.label} onChange={(label) => set({ label })} />
       <Hidden checked={region.anonymous} onChange={(anonymous) => set({ anonymous })} />
       {!orthogonal && (
         <>
           <div className="inspector-actions">
             <button type="button" onClick={() => onToggleCollapse(region.id, mode === 'expanded')}>
-              {mode === 'expanded' ? '收合' : '展開'}
+              {mode === 'expanded' ? 'Collapse' : 'Expand'}
             </button>
             {mode === 'expanded' && (
               <button type="button" onClick={() => onChange(addOrthogonalRegion(doc, region.id, direction).doc)}>
-                新增正交區域
+                Add orthogonal region
               </button>
             )}
           </div>
@@ -324,7 +324,7 @@ function RegionForm({
           />
         </>
       )}
-      <DeleteButton onDelete={onDelete} kind="region" id={region.id} label="刪除此區域" />
+      <DeleteButton onDelete={onDelete} kind="region" id={region.id} label="Delete region" />
     </>
   );
 }
@@ -345,8 +345,8 @@ function selectedForm(props: InspectorProps) {
 
 export function Inspector(props: InspectorProps) {
   return (
-    <aside className="inspector" aria-label="屬性">
-      {selectedForm(props) ?? <p className="hint">點選節點、連線或區域後，可以在這裡編輯屬性。</p>}
+    <aside className="inspector" aria-label="Properties">
+      {selectedForm(props) ?? <p className="hint">Select a node, transition, or region to edit its properties.</p>}
     </aside>
   );
 }

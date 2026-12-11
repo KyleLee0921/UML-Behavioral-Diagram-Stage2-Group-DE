@@ -9,7 +9,7 @@ it('edits and projects nested fields without sharing mutable data', () => {
   b.projectVisibleGraph(next).nodes.find((n) => n.id === 'controller')!.internalTransitions![0].guard =
     'different';
   expect(doc.nodes.find((n) => n.id === 'controller')!.behaviors!.do).toEqual(['monitor()']);
-  expect(next.nodes.find((n) => n.id === 'controller')!.internalTransitions![0].guard).toBe('資料有效 && ready');
+  expect(next.nodes.find((n) => n.id === 'controller')!.internalTransitions![0].guard).toBe('dataValid && ready');
 });
 
 it('adds composite endpoints, edits labels and removes a subtree with all incident edges', () => {

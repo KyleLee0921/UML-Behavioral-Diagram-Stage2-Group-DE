@@ -48,7 +48,7 @@ describe('opening documents', () => {
     const opened = openExternalGraph(backend.exportDocument(edited));
     expect(saved(opened.doc)).toEqual(saved(edited));
     expect(opened.comparison).toBeNull();
-    expect(opened.notice).toContain('原樣還原');
+    expect(opened.notice).toContain('Restored the saved layout');
   });
 
   it('still lays out external input that only mentions a schema version', () => {

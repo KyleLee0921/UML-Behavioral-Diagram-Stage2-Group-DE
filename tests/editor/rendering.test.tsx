@@ -82,11 +82,11 @@ describe('MetricsPanel', () => {
       crossingReductionPercent: 75,
     };
     const html = renderToStaticMarkup(<MetricsPanel current={metrics} comparison={comparison} />);
-    expect(html).toContain('交叉減少 6（75.0%）');
+    expect(html).toContain('Crossings decreased by 6 (75.0%)');
   });
 
   it('explains why there is no comparison after loading a saved file', () => {
     const html = renderToStaticMarkup(<MetricsPanel current={metrics} comparison={null} />);
-    expect(html).toContain('載入儲存檔不會執行排版');
+    expect(html).toContain('Layout comparisons appear after automatic layout runs');
   });
 });

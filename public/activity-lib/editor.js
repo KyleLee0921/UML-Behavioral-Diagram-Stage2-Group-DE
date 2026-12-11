@@ -11,15 +11,15 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
   const UML = window.ActivityUML;
   // UML node kinds (PrettyAD symbols) with their names in the editor
   const TYPES = [
-    ['action', '動作 Action'], ['call', '呼叫行為 CallBehaviorAction'], ['accept', '接收事件 AcceptEventAction'],
-    ['acceptTime', '時間事件 AcceptTimeEvent'], ['send', '送出訊號 SendSignalAction'], ['raise', '拋出例外 RaiseException'],
-    ['object', '物件 Object node'], ['centralBuffer', '中央緩衝 «centralBuffer»'], ['dataStore', '資料儲存 «datastore»'],
-    ['initial', '起始 Initial'], ['activityFinal', '活動結束 Activity final'], ['flowFinal', '流程結束 Flow final'],
-    ['connector', '連接點 Connector'], ['decision', '決策 Decision'], ['merge', '合併 Merge'], ['fork', '分叉 Fork'], ['join', '匯合 Join'],
+    ['action', 'Action'], ['call', 'Call Behavior Action'], ['accept', 'Accept Event Action'],
+    ['acceptTime', 'Accept Time Event'], ['send', 'Send Signal Action'], ['raise', 'Raise Exception'],
+    ['object', 'Object Node'], ['centralBuffer', 'Central Buffer'], ['dataStore', 'Data Store'],
+    ['initial', 'Initial'], ['activityFinal', 'Activity Final'], ['flowFinal', 'Flow Final'],
+    ['connector', 'Connector'], ['decision', 'Decision'], ['merge', 'Merge'], ['fork', 'Fork'], ['join', 'Join'],
   ];
   const TYPE_NAME = Object.fromEntries(TYPES);
   const OBJECT_KINDS = ['object', 'centralBuffer', 'dataStore'];
-  const EDGE_KIND_NAMES = [['control', '控制流 Control flow'], ['object', '物件流 Object flow'], ['interrupt', '中斷 Interrupting edge'], ['exception', '例外處理 Exception handler']];
+  const EDGE_KIND_NAMES = [['control', 'Control Flow'], ['object', 'Object Flow'], ['interrupt', 'Interrupting Edge'], ['exception', 'Exception Handler']];
   const HEADER = AL.DEFAULTS.laneHeaderHeight;
   const $ = sel => rootEl.querySelector(sel);
   const $$ = sel => rootEl.querySelectorAll(sel);
@@ -135,13 +135,13 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     let s = '';
     lanes.forEach((l, i) => {
       const sel = selected('lane', l.id);
-      s += `<rect class="lane-header ${sel ? 'selected' : ''}" data-kind="lane-header" data-id="${esc(l.id)}" x="${l.x}" y="0" width="${l.width}" height="${HEADER}"><title>${esc(l.name)}：拖曳可改變泳道順序，雙擊改名</title></rect>`;
-      if (i > 0) s += `<g class="lane-btn" data-kind="lane-left" data-id="${esc(l.id)}"><title>左移泳道</title><rect x="${l.x + 2}" y="4" width="18" height="22"/><text x="${l.x + 11}" y="19" text-anchor="middle">◀</text></g>`;
-      if (i < lanes.length - 1) s += `<g class="lane-btn" data-kind="lane-right" data-id="${esc(l.id)}"><title>右移泳道</title><rect x="${l.x + l.width - 20}" y="4" width="18" height="22"/><text x="${l.x + l.width - 11}" y="19" text-anchor="middle">▶</text></g>`;
+      s += `<rect class="lane-header ${sel ? 'selected' : ''}" data-kind="lane-header" data-id="${esc(l.id)}" x="${l.x}" y="0" width="${l.width}" height="${HEADER}"><title>${esc(l.name)}: drag to reorder or double-click to rename</title></rect>`;
+      if (i > 0) s += `<g class="lane-btn" data-kind="lane-left" data-id="${esc(l.id)}"><title>Move swimlane left</title><rect x="${l.x + 2}" y="4" width="18" height="22"/><text x="${l.x + 11}" y="19" text-anchor="middle">◀</text></g>`;
+      if (i < lanes.length - 1) s += `<g class="lane-btn" data-kind="lane-right" data-id="${esc(l.id)}"><title>Move swimlane right</title><rect x="${l.x + l.width - 20}" y="4" width="18" height="22"/><text x="${l.x + l.width - 11}" y="19" text-anchor="middle">▶</text></g>`;
     });
     // resize handles last, so the next lane does not cover them
     lanes.forEach(l => {
-      s += `<rect class="lane-resize" data-kind="lane-resize" data-id="${esc(l.id)}" x="${l.x + l.width - 4}" y="0" width="8" height="${H}"><title>拖曳調整泳道寬度</title></rect>`;
+      s += `<rect class="lane-resize" data-kind="lane-resize" data-id="${esc(l.id)}" x="${l.x + l.width - 4}" y="0" width="8" height="${H}"><title>Drag to resize the swimlane</title></rect>`;
     });
     if (d && d.type === 'lane' && d.moved) {
       const l = M.laneById(doc, d.id);
@@ -159,7 +159,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     for (const r of doc.regions || []) {
       const b = UML.regionBox(doc, r);
       if (!b) continue;
-      s += `<rect class="region-hit" data-kind="region" data-id="${esc(r.id)}" x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.width)}" height="${r1(b.height)}" rx="14"><title>${r.kind === 'structured' ? '結構化節點' : '可中斷區域'}（點選邊框）</title></rect>`;
+      s += `<rect class="region-hit" data-kind="region" data-id="${esc(r.id)}" x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.width)}" height="${r1(b.height)}" rx="14"><title>${r.kind === 'structured' ? 'Structured Node' : 'Interruptible Region'} (select the border)</title></rect>`;
     }
     for (const e of doc.edges) {
       const pts = M.edgePoints(doc, e);
@@ -172,7 +172,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
       s += `<rect class="node-hit" data-kind="node" data-id="${esc(n.id)}" x="${r1(n.x - padX)}" y="${r1(n.y - padY)}" width="${r1(n.width + 2 * padX)}" height="${r1(n.height + 2 * padY)}"><title>${esc((n.label || TYPE_NAME[n.type] || n.type))}</title></rect>`;
     }
     for (const q of doc.notes || []) {
-      s += `<rect class="note-hit" data-kind="note" data-id="${esc(q.id)}" x="${r1(q.x)}" y="${r1(q.y)}" width="${r1(q.width)}" height="${r1(q.height)}"><title>註解</title></rect>`;
+      s += `<rect class="note-hit" data-kind="note" data-id="${esc(q.id)}" x="${r1(q.x)}" y="${r1(q.y)}" width="${r1(q.width)}" height="${r1(q.height)}"><title>Note</title></rect>`;
     }
     return s;
   }
@@ -209,7 +209,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
           if (len < 8) continue;
           const h = Math.abs(a.y - b.y) < 0.5;
           const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-          s += `<rect class="seg-handle ${h ? 'h' : 'v'}" data-kind="seg" data-id="${esc(e.id)}" data-index="${i}" x="${mx - 5}" y="${my - 5}" width="10" height="10"><title>${h ? '上下' : '左右'}拖曳移動此段</title></rect>`;
+          s += `<rect class="seg-handle ${h ? 'h' : 'v'}" data-kind="seg" data-id="${esc(e.id)}" data-index="${i}" x="${mx - 5}" y="${my - 5}" width="10" height="10"><title>${h ? 'Drag vertically' : 'Drag horizontally'} to move this segment</title></rect>`;
         }
       }
     }
@@ -220,7 +220,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     if (!d && state.mode !== 'addNode') {
       for (const n of doc.nodes) {
         if (state.hover !== n.id && !selected('node', n.id)) continue;
-        s += `<circle class="connector" data-kind="connector" data-id="${esc(n.id)}" cx="${n.x + n.width / 2}" cy="${n.y + n.height + 12}" r="6"><title>拖曳到另一個節點以新增連線</title></circle>`;
+        s += `<circle class="connector" data-kind="connector" data-id="${esc(n.id)}" cx="${n.x + n.width / 2}" cy="${n.y + n.height + 12}" r="6"><title>Drag to another node to create an edge</title></circle>`;
       }
     }
     return s;
@@ -231,7 +231,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     if (!doc) return;
     const v = state.view;
     let drawing = '';
-    try { drawing = UML.drawingMarkup(M.toDrawing(doc)); } catch (err) { console.error(err); drawing = ''; toast('繪圖錯誤：' + err.message, 5000); }
+    try { drawing = UML.drawingMarkup(M.toDrawing(doc)); } catch (err) { console.error(err); drawing = ''; toast('Rendering error: ' + err.message, 5000); }
     svg.innerHTML =
       `<g id="vp" transform="translate(${r1(v.x)} ${r1(v.y)}) scale(${v.k})">` +
       `<g class="lanes">${laneMarkup(doc)}</g>` +
@@ -304,7 +304,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       }, 'image/png');
     };
-    img.onerror = () => toast('PNG 匯出失敗');
+    img.onerror = () => toast('PNG export failed');
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
   }
   function download(filename, text, type) {
@@ -342,7 +342,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     state.mode = mode;
     state.connectFrom = null;
     const hint = $('#mode-hint');
-    const text = mode === 'addNode' ? '點擊泳道放置新節點（Esc 取消）' : mode === 'connect' ? '點擊起點節點，再點擊終點節點（Esc 取消）' : '';
+    const text = mode === 'addNode' ? 'Click a swimlane to place a node (Esc to cancel).' : mode === 'connect' ? 'Click the source node, then the target node (Esc to cancel).' : '';
     hint.hidden = !text; hint.textContent = text;
     render();
   }
@@ -350,7 +350,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
   function addNodeAt(p) {
     const lane = M.laneAtX(state.doc, p.x);
     if (!lane) return;
-    const node = mutate(() => M.addNode(state.doc, { label: '新活動', type: 'action', lane: lane.id, cx: p.x, cy: Math.max(HEADER + 40, p.y) }));
+    const node = mutate(() => M.addNode(state.doc, { label: 'New Activity', type: 'action', lane: lane.id, cx: p.x, cy: Math.max(HEADER + 40, p.y) }));
     select('node', node.id);
     render();
     focusField('label');
@@ -358,7 +358,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
   function connect(from, to) {
     const e = mutate(() => M.addEdge(state.doc, from, to));
     select('edge', e.id);
-    toast('已新增連線');
+    toast('Edge added.');
   }
   function focusField(name) {
     setTimeout(() => {
@@ -400,7 +400,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     }
     if (state.mode === 'connect') {
       if (t.kind === 'node') {
-        if (!state.connectFrom) { state.connectFrom = t.id; $('#mode-hint').textContent = '再點擊終點節點（Esc 取消）'; render(); }
+        if (!state.connectFrom) { state.connectFrom = t.id; $('#mode-hint').textContent = 'Click the target node (Esc to cancel).'; render(); }
         else { const from = state.connectFrom; setMode('select'); connect(from, t.id); }
       }
       return;
@@ -623,8 +623,8 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     else if (s.kind === 'region') mutate(() => M.deleteRegion(doc, s.id));
     else if (s.kind === 'lane') {
       const count = doc.nodes.filter(n => n.lane === s.id).length;
-      if (doc.lanes.length <= 1) { toast('至少需要保留一條泳道'); return; }
-      if (count && !confirm(`此泳道有 ${count} 個節點，刪除泳道會一併刪除這些節點與相關連線。確定？`)) return;
+      if (doc.lanes.length <= 1) { toast('Keep at least one swimlane.'); return; }
+      if (count && !confirm(`Delete this swimlane, its ${count} nodes, and their edges?`)) return;
       mutate(() => M.deleteLane(doc, s.id));
     }
     select(null);
@@ -642,7 +642,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
       const line = raw.trim();
       if (!line) continue;
       const m = /^(in|out)\b\s*([^:@!]*?)\s*(?::\s*([^@!]*?))?\s*(?:@(left|right|top|bottom))?\s*(!exception)?$/i.exec(line);
-      if (!m) throw new Error(`無法解讀 pin「${line}」，格式：in 名稱 : 型別 @left`);
+      if (!m) throw new Error(`Invalid pin "${line}". Expected: in name : type @left`);
       const pin = { dir: m[1].toLowerCase(), name: m[2] || '' };
       if (m[3]) pin.type = m[3];
       if (m[4]) pin.side = m[4].toLowerCase();
@@ -657,7 +657,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     const n = M.nodeById(doc, id);
     if (n) return n.label || TYPE_NAME[n.type] || n.type;
     const r = M.regionById(doc, id);
-    return r ? (r.label || (r.kind === 'structured' ? '結構化節點' : '可中斷區域')) + ` (${r.id})` : id;
+    return r ? (r.label || (r.kind === 'structured' ? 'Structured Node' : 'Interruptible Region')) + ` (${r.id})` : id;
   }
 
   function renderProps() {
@@ -666,71 +666,71 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     if (!doc) return;
     let h = '';
     if (!s) {
-      h = `<h2>選取項目</h2><p class="muted small">點選節點、連線、區域邊框、註解或泳道標題以編輯屬性。</p>`;
+      h = `<h2>Selection</h2><p class="muted small">Select a node, edge, region border, note, or swimlane header to edit its properties.</p>`;
     } else if (s.kind === 'node') {
       const n = M.nodeById(doc, s.id);
       const ins = doc.edges.filter(e => e.to === n.id).length, outs = doc.edges.filter(e => e.from === n.id).length;
       const isObj = OBJECT_KINDS.includes(n.type), isBar = n.type === 'fork' || n.type === 'join';
       const actionLike = !['initial', 'activityFinal', 'flowFinal', 'decision', 'merge', 'fork', 'join', 'connector'].includes(n.type);
       const regionOf = (doc.regions || []).find(r => r.members.includes(n.id));
-      h = `<h2>節點 ${esc(n.id)}${n.interaction ? ` <span class="muted">· ${esc(n.interaction)}</span>` : ''}</h2>
-        <div class="row"><label>類型</label><select data-field="type">${TYPES.map(([v, t]) => opt(v, t, n.type)).join('')}</select></div>
-        <div class="row"><label>${isObj ? '名稱' : '文字'}</label><textarea data-field="label" rows="2">${esc(n.label)}</textarea></div>
-        ${isObj ? `<div class="row"><label>型別</label><input type="text" data-field="objectType" value="${esc(n.objectType || '')}" placeholder="例如 Order"></div>
-        <div class="row"><label>狀態</label><input type="text" data-field="state" value="${esc(n.state || '')}" placeholder="例如 paid"></div>` : ''}
-        ${n.type === 'join' ? `<div class="row"><label>joinSpec</label><input type="text" data-field="joinSpec" value="${esc(n.joinSpec || '')}" placeholder="例如 ready"></div>` : ''}
-        ${isBar ? `<div class="row"><label>方向</label><select data-field="orientation">${opt('', '水平', n.orientation || '')}${opt('vertical', '垂直', n.orientation || '')}</select></div>` : ''}
-        ${actionLike && !isObj ? `<div class="row"><label>關鍵字</label><input type="text" data-field="keyword" value="${esc(n.keyword || '')}" placeholder="例如 «iterative»"></div>` : ''}
+      h = `<h2>Node ${esc(n.id)}${n.interaction ? ` <span class="muted">· ${esc(n.interaction)}</span>` : ''}</h2>
+        <div class="row"><label>Type</label><select data-field="type">${TYPES.map(([v, t]) => opt(v, t, n.type)).join('')}</select></div>
+        <div class="row"><label>${isObj ? 'Name' : 'Text'}</label><textarea data-field="label" rows="2">${esc(n.label)}</textarea></div>
+        ${isObj ? `<div class="row"><label>Type</label><input type="text" data-field="objectType" value="${esc(n.objectType || '')}" placeholder="e.g. Order"></div>
+        <div class="row"><label>State</label><input type="text" data-field="state" value="${esc(n.state || '')}" placeholder="e.g. paid"></div>` : ''}
+        ${n.type === 'join' ? `<div class="row"><label>joinSpec</label><input type="text" data-field="joinSpec" value="${esc(n.joinSpec || '')}" placeholder="e.g. ready"></div>` : ''}
+        ${isBar ? `<div class="row"><label>Direction</label><select data-field="orientation">${opt('', 'Horizontal', n.orientation || '')}${opt('vertical', 'Vertical', n.orientation || '')}</select></div>` : ''}
+        ${actionLike && !isObj ? `<div class="row"><label>Keyword</label><input type="text" data-field="keyword" value="${esc(n.keyword || '')}" placeholder="e.g. «iterative»"></div>` : ''}
         ${actionLike ? `<div class="row"><label>Pins</label><textarea data-field="pins" rows="${Math.max(2, (n.pins || []).length + 1)}" placeholder="in order : Order&#10;out receipt : Receipt @right">${esc((n.pins || []).map(pinLine).join('\n'))}</textarea></div>` : ''}
-        <div class="row"><label>泳道</label><select data-field="lane">${doc.lanes.map(l => opt(l.id, l.implicit ? '（無泳道）' : l.name, n.lane)).join('')}</select></div>
-        <div class="row"><label>區域</label><select data-field="region">${opt('', '（無）', regionOf ? regionOf.id : '')}${(doc.regions || []).map(r => opt(r.id, `${r.kind === 'structured' ? '結構化' : '可中斷'} ${r.label || ''} (${r.id})`, regionOf ? regionOf.id : '')).join('')}</select></div>
+        <div class="row"><label>Swimlane</label><select data-field="lane">${doc.lanes.map(l => opt(l.id, l.implicit ? 'No swimlane' : l.name, n.lane)).join('')}</select></div>
+        <div class="row"><label>Region</label><select data-field="region">${opt('', 'None', regionOf ? regionOf.id : '')}${(doc.regions || []).map(r => opt(r.id, `${r.kind === 'structured' ? 'Structured' : 'Interruptible'} ${r.label || ''} (${r.id})`, regionOf ? regionOf.id : '')).join('')}</select></div>
         <div class="row"><label>X / Y</label><div class="pair"><input type="number" data-field="x" value="${r1(n.x)}"><input type="number" data-field="y" value="${r1(n.y)}"></div></div>
-        <div class="row"><label>寬 / 高</label><div class="pair"><input type="number" data-field="width" min="4" value="${r1(n.width)}"><input type="number" data-field="height" min="4" value="${r1(n.height)}"></div></div>
-        <div class="muted small">進入 ${ins} 條、離開 ${outs} 條連線</div>
-        <div class="btn-row"><button data-cmd="connect-from">從此節點連線</button><button data-cmd="autosize">自動大小</button><button data-cmd="add-note">附加註解</button></div>
-        <div class="btn-row"><button data-cmd="new-region" data-kind="interruptible">建立可中斷區域</button><button data-cmd="new-region" data-kind="structured">建立結構化節點</button><button class="danger" data-cmd="delete">刪除節點</button></div>`;
+        <div class="row"><label>Width / Height</label><div class="pair"><input type="number" data-field="width" min="4" value="${r1(n.width)}"><input type="number" data-field="height" min="4" value="${r1(n.height)}"></div></div>
+        <div class="muted small">${ins} incoming, ${outs} outgoing edges</div>
+        <div class="btn-row"><button data-cmd="connect-from">Connect from this node</button><button data-cmd="autosize">Auto Size</button><button data-cmd="add-note">Attach Note</button></div>
+        <div class="btn-row"><button data-cmd="new-region" data-kind="interruptible">Create Interruptible Region</button><button data-cmd="new-region" data-kind="structured">Create Structured Node</button><button class="danger" data-cmd="delete">Delete Node</button></div>`;
     } else if (s.kind === 'edge') {
       const e = doc.edges.find(x => x.id === s.id);
       const a = M.shapeById(doc, e.from), b = M.shapeById(doc, e.to);
       const pinSel = (owner, field, dir) => {
         const pins = (owner && owner.pins || []).filter(p => p.dir === dir || p.role === 'exception');
         if (!pins.length) return '';
-        return `<div class="row"><label>${field === 'sourcePin' ? '起點 pin' : '終點 pin'}</label><select data-field="${field}">${opt('', '（節點外框）', e[field] || '')}${pins.map(p => opt(p.id, p.name || p.role || p.id, e[field] || '')).join('')}</select></div>`;
+        return `<div class="row"><label>${field === 'sourcePin' ? 'Source pin' : 'Target pin'}</label><select data-field="${field}">${opt('', 'Node boundary', e[field] || '')}${pins.map(p => opt(p.id, p.name || p.role || p.id, e[field] || '')).join('')}</select></div>`;
       };
-      h = `<h2>連線 ${esc(e.id)}</h2>
-        <div class="row"><label>起點</label><span>${esc(shapeName(doc, e.from))}</span></div>
-        <div class="row"><label>終點</label><span>${esc(shapeName(doc, e.to))}</span></div>
-        <div class="row"><label>類型</label><select data-field="kind">${EDGE_KIND_NAMES.map(([v, t]) => opt(v, t, e.kind || 'control')).join('')}</select></div>
-        <div class="row"><label>Guard</label><input type="text" data-field="label" value="${esc(e.label || '')}" placeholder="例如 [approved]"></div>
-        <div class="row"><label>限制</label><input type="text" data-field="constraint" value="${esc(e.constraint || '')}" placeholder="例如 {min = 1, max = 3}"></div>
-        <div class="row"><label>名稱</label><input type="text" data-field="name" value="${esc(e.name || '')}" placeholder="例外型別 / 中斷名稱"></div>
+      h = `<h2>Edge ${esc(e.id)}</h2>
+        <div class="row"><label>Source</label><span>${esc(shapeName(doc, e.from))}</span></div>
+        <div class="row"><label>Target</label><span>${esc(shapeName(doc, e.to))}</span></div>
+        <div class="row"><label>Type</label><select data-field="kind">${EDGE_KIND_NAMES.map(([v, t]) => opt(v, t, e.kind || 'control')).join('')}</select></div>
+        <div class="row"><label>Guard</label><input type="text" data-field="label" value="${esc(e.label || '')}" placeholder="e.g. [approved]"></div>
+        <div class="row"><label>Constraint</label><input type="text" data-field="constraint" value="${esc(e.constraint || '')}" placeholder="e.g. {min = 1, max = 3}"></div>
+        <div class="row"><label>Name</label><input type="text" data-field="name" value="${esc(e.name || '')}" placeholder="Exception type / interruption name"></div>
         ${pinSel(a, 'sourcePin', 'out')}${pinSel(b, 'targetPin', 'in')}
-        <div class="row"><label>路徑</label><span>${e.manual ? '手動調整' : '自動'}，${(e.waypoints || []).length} 個控制點</span></div>
-        <p class="muted small">拖曳連線上的方形把手可移動該段路徑。</p>
-        <div class="btn-row"><button data-cmd="reset-edge">重設為自動路徑</button><button data-cmd="reverse-edge">反轉方向</button><button class="danger" data-cmd="delete">刪除連線</button></div>`;
+        <div class="row"><label>Route</label><span>${e.manual ? 'Manual' : 'Automatic'}, ${(e.waypoints || []).length} waypoints</span></div>
+        <p class="muted small">Drag a square handle to move that edge segment.</p>
+        <div class="btn-row"><button data-cmd="reset-edge">Reset to Automatic Route</button><button data-cmd="reverse-edge">Reverse Direction</button><button class="danger" data-cmd="delete">Delete Edge</button></div>`;
     } else if (s.kind === 'region') {
       const r = M.regionById(doc, s.id);
       const used = doc.edges.filter(e => e.from === r.id || e.to === r.id).length;
-      h = `<h2>區域 ${esc(r.id)}</h2>
-        <div class="row"><label>類型</label><select data-field="kind">${opt('interruptible', '可中斷區域 Interruptible', r.kind)}${opt('structured', '結構化節點 «structured»', r.kind)}</select></div>
-        <div class="row"><label>標籤</label><input type="text" data-field="label" value="${esc(r.label || '')}"></div>
-        <div class="row"><label>成員</label><span>${r.members.map(m => esc(shapeName(doc, m))).join('、') || '—'}</span></div>
-        <p class="muted small">區域的大小會跟著成員節點自動調整。在節點的屬性中選擇「區域」即可加入或移出。${used ? `有 ${used} 條連線以此區域為端點。` : ''}</p>
-        <div class="btn-row"><button class="danger" data-cmd="delete">刪除區域（保留節點）</button></div>`;
+      h = `<h2>Region ${esc(r.id)}</h2>
+        <div class="row"><label>Type</label><select data-field="kind">${opt('interruptible', 'Interruptible Region', r.kind)}${opt('structured', 'Structured Node', r.kind)}</select></div>
+        <div class="row"><label>Label</label><input type="text" data-field="label" value="${esc(r.label || '')}"></div>
+        <div class="row"><label>Members</label><span>${r.members.map(m => esc(shapeName(doc, m))).join(', ') || '—'}</span></div>
+        <p class="muted small">The region resizes to fit its members. Use the Region field in a node's properties to change its membership.${used ? ` ${used} edges connect to this region.` : ''}</p>
+        <div class="btn-row"><button class="danger" data-cmd="delete">Delete Region and Keep Nodes</button></div>`;
     } else if (s.kind === 'note') {
       const q = M.noteById(doc, s.id);
-      h = `<h2>註解 ${esc(q.id)}</h2>
-        <div class="row"><label>內容</label><textarea data-field="text" rows="3">${esc(q.text)}</textarea></div>
-        <div class="row"><label>附加到</label><select data-field="attachTo">${opt('', '（無）', q.attachTo || '')}${doc.nodes.map(n => opt(n.id, shapeName(doc, n.id), q.attachTo || '')).join('')}${(doc.regions || []).map(r => opt(r.id, shapeName(doc, r.id), q.attachTo || '')).join('')}</select></div>
-        <div class="btn-row"><button class="danger" data-cmd="delete">刪除註解</button></div>`;
+      h = `<h2>Note ${esc(q.id)}</h2>
+        <div class="row"><label>Content</label><textarea data-field="text" rows="3">${esc(q.text)}</textarea></div>
+        <div class="row"><label>Attach to</label><select data-field="attachTo">${opt('', 'None', q.attachTo || '')}${doc.nodes.map(n => opt(n.id, shapeName(doc, n.id), q.attachTo || '')).join('')}${(doc.regions || []).map(r => opt(r.id, shapeName(doc, r.id), q.attachTo || '')).join('')}</select></div>
+        <div class="btn-row"><button class="danger" data-cmd="delete">Delete Note</button></div>`;
     } else if (s.kind === 'lane') {
       const l = M.laneById(doc, s.id);
       const count = doc.nodes.filter(n => n.lane === l.id).length;
-      h = `<h2>泳道</h2>
-        <div class="row"><label>名稱</label><input type="text" data-field="name" value="${esc(l.name)}"></div>
-        <div class="row"><label>寬度</label><input type="number" data-field="width" min="${M.minLaneWidth(doc, l.id)}" value="${r1(l.width)}"></div>
-        <div class="row"><label>順序</label><span>第 ${l.order + 1} / ${doc.lanes.length} 條，${count} 個節點</span></div>
-        <div class="btn-row"><button data-cmd="lane-left">◀ 左移</button><button data-cmd="lane-right">右移 ▶</button><button class="danger" data-cmd="delete">刪除泳道</button></div>`;
+      h = `<h2>Swimlane</h2>
+        <div class="row"><label>Name</label><input type="text" data-field="name" value="${esc(l.name)}"></div>
+        <div class="row"><label>Width</label><input type="number" data-field="width" min="${M.minLaneWidth(doc, l.id)}" value="${r1(l.width)}"></div>
+        <div class="row"><label>Order</label><span>${l.order + 1} of ${doc.lanes.length}, ${count} nodes</span></div>
+        <div class="btn-row"><button data-cmd="lane-left">◀ Move Left</button><button data-cmd="lane-right">Move Right ▶</button><button class="danger" data-cmd="delete">Delete Swimlane</button></div>`;
     }
     box.innerHTML = h;
   }
@@ -809,17 +809,17 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     const doc = state.doc;
     switch (cmd) {
       case 'delete': deleteSelection(); break;
-      case 'connect-from': setMode('connect'); state.connectFrom = s.id; $('#mode-hint').textContent = '點擊終點節點（Esc 取消）'; render(); break;
+      case 'connect-from': setMode('connect'); state.connectFrom = s.id; $('#mode-hint').textContent = 'Click the target node (Esc to cancel).'; render(); break;
       case 'autosize': mutate(() => { const n = M.nodeById(doc, s.id); delete n.width; delete n.height; M.updateNode(doc, s.id, { type: n.type }); }); renderProps(); break;
       case 'add-note': {
-        const q = mutate(() => M.addNote(doc, { text: '註解', attachTo: s.id }));
+        const q = mutate(() => M.addNote(doc, { text: 'Note', attachTo: s.id }));
         select('note', q.id); render(); focusField('text');
         break;
       }
       case 'new-region': {
         const r = mutate(() => { const reg = M.addRegion(doc, { kind: e.target.dataset.kind, members: [] }); M.setNodeRegion(doc, s.id, reg.id); return reg; });
         select('region', r.id); render();
-        toast('已建立區域；在其他節點的屬性中選擇此區域即可加入');
+        toast('Region created. Use node properties to add members.');
         break;
       }
       case 'reset-edge': mutate(() => M.resetEdge(doc, doc.edges.find(x => x.id === s.id))); renderProps(); break;
@@ -843,35 +843,35 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     const m = AL.computeMetrics(doc);
     const a = doc.meta.autoMetrics;
     const rows = [
-      ['箭頭交叉', 'crossings', 'lower'], ['箭頭穿過節點', 'edgeNodeIntersections', 'zero'], ['節點重疊', 'nodeOverlaps', 'zero'],
-      ['節點超出泳道', 'nodesOutsideLane', 'zero'], ['向上箭頭（迴圈）', 'upwardEdges'], ['彎折數', 'bends', 'lower'],
-      ['總線長', 'totalEdgeLength', 'lower'], ['跨泳道距離', 'laneSpan', 'lower'],
+      ['Edge crossings', 'crossings', 'lower'], ['Edges through nodes', 'edgeNodeIntersections', 'zero'], ['Node overlaps', 'nodeOverlaps', 'zero'],
+      ['Nodes outside swimlanes', 'nodesOutsideLane', 'zero'], ['Upward edges (loops)', 'upwardEdges'], ['Bends', 'bends', 'lower'],
+      ['Total edge length', 'totalEdgeLength', 'lower'], ['Swimlane span', 'laneSpan', 'lower'],
     ];
-    let h = `<tr><td></td><td class="cur muted small" style="font-weight:400">目前</td>${a ? '<td class="auto muted small">自動排版</td>' : ''}</tr>`;
+    let h = `<tr><td></td><td class="cur muted small" style="font-weight:400">Current</td>${a ? '<td class="auto muted small">Auto Layout</td>' : ''}</tr>`;
     for (const [label, key, rule] of rows) {
       const cls = rule === 'zero' && m[key] > 0 ? 'bad' : (rule === 'lower' && a && m[key] < a[key]) ? 'good' : (rule === 'lower' && a && m[key] > a[key] && key === 'crossings') ? 'bad' : '';
       h += `<tr class="${cls}"><td>${label}</td><td class="cur">${m[key].toLocaleString()}</td>${a ? `<td class="auto muted">${(a[key] ?? '-').toLocaleString()}</td>` : ''}</tr>`;
     }
-    h += `<tr><td>節點 / 連線 / 泳道</td><td class="cur">${m.nodes} / ${m.edges} / ${m.lanes}</td>${a ? '<td></td>' : ''}</tr>`;
+    h += `<tr><td>Nodes / Edges / Swimlanes</td><td class="cur">${m.nodes} / ${m.edges} / ${m.lanes}</td>${a ? '<td></td>' : ''}</tr>`;
     $('#metrics').innerHTML = h;
     const L = doc.meta.lastAutoLayout;
     const laneName = id => { const l = M.laneById(doc, id); return l ? l.name : id; };
-    $('#layout-info').innerHTML = L ? `上次自動排版：${L.layers} 層、${L.dummyNodes} 個虛擬節點、反轉 ${L.reversedEdges} 條迴圈邊；
-      泳道順序搜尋 (${L.laneSearch}) 評估 ${L.candidatesEvaluated} 種排列，耗時 ${L.timeMs} ms。<br>
-      輸入順序：${L.laneOrderInput.map(laneName).map(esc).join(' → ')}<br>最佳順序：${L.laneOrder.map(laneName).map(esc).join(' → ')}` : '';
+    $('#layout-info').innerHTML = L ? `Last automatic layout: ${L.layers} layers, ${L.dummyNodes} dummy nodes, ${L.reversedEdges} reversed feedback edges.
+      Swimlane search (${L.laneSearch}) evaluated ${L.candidatesEvaluated} orders in ${L.timeMs} ms.<br>
+      Input order: ${L.laneOrderInput.map(laneName).map(esc).join(' → ')}<br>Best order: ${L.laneOrder.map(laneName).map(esc).join(' → ')}` : '';
   }
 
   function updateStatus() {
     const doc = state.doc;
-    const st = { auto: '智慧排版結果', structured: '結構化排版結果（PrettyAD）', modified: '已手動調整', restored: '由儲存檔還原' }[doc.meta.layoutState] || '';
-    $('#doc-status').textContent = `${st}${state.dirty ? ' · 有未儲存的變更' : ' · 已儲存'}`;
+    const st = { auto: 'Automatic layout', structured: 'Structured layout (PrettyAD)', modified: 'Manually edited', restored: 'Restored from saved file' }[doc.meta.layoutState] || '';
+    $('#doc-status').textContent = `${st}${state.dirty ? ' · Unsaved changes' : ' · Saved'}`;
     if (document.activeElement !== $('#doc-name')) $('#doc-name').value = state.name;
   }
 
   // --------------------------------------------------- file operations --
   function loadInput(data, name, quiet, loadOpts) {
     let res;
-    try { res = M.prepare(data, layoutOptions()); } catch (err) { toast('無法載入：' + err.message, 5000); return false; }
+    try { res = M.prepare(data, layoutOptions()); } catch (err) { toast('Could not load: ' + err.message, 5000); return false; }
     state.doc = res.doc;
     state.name = name || (res.doc.meta && res.doc.meta.name) || 'untitled';
     state.undo = []; state.redo = []; state.sel = null; state.mode = 'select';
@@ -883,17 +883,17 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     fit();
     if (!quiet) {
       const msg = {
-        restored: '已還原儲存的排版（未重新自動排版）',
-        partial: '已還原排版，並為沒有座標的節點找到位置',
-        auto: `資料沒有座標 → 已執行智慧初始排版（${res.doc.meta.lastAutoLayout ? res.doc.meta.lastAutoLayout.timeMs + ' ms' : ''}）`,
+        restored: 'Restored the saved layout without re-layout.',
+        partial: 'Restored the layout and positioned nodes with missing coordinates.',
+        auto: `Applied automatic layout to data without coordinates (${res.doc.meta.lastAutoLayout ? res.doc.meta.lastAutoLayout.timeMs + ' ms' : ''})`,
       }[res.mode];
-      toast(msg + (res.warnings.length ? `；${res.warnings.length} 則警告（見主控台）` : ''), 4200);
+      toast(msg + (res.warnings.length ? `. See the console for ${res.warnings.length} warnings.` : ''), 4200);
     }
     if (res.warnings.length) console.warn('Import warnings:\n' + res.warnings.join('\n'));
     return true;
   }
   function layoutOptions() { return { laneOrder: $('#opt-lanes').checked ? 'optimize' : 'keep' }; }
-  function confirmDiscard() { return !state.dirty || confirm('目前有未儲存的變更，確定要放棄嗎？'); }
+  function confirmDiscard() { return !state.dirty || confirm('Discard unsaved changes?'); }
 
   async function save() {
     const name = ST.safeName($('#doc-name').value || state.name);
@@ -903,19 +903,19 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
       const res = await ST.save(name, M.serialize(state.doc));
       state.dirty = false;
       updateStatus();
-      toast(`已儲存「${res.name}」到 ${res.where.join(' 與 ')}`);
+      toast(`Saved "${res.name}" to ${res.where.join(' and ')}`);
     } catch (err) { toast(err.message, 5000); }
   }
 
   async function openDialog() {
     const dlg = $('#open-dialog');
     const ul = $('#saved-list');
-    ul.innerHTML = '<li class="muted">讀取中…</li>';
+    ul.innerHTML = '<li class="muted">Loading…</li>';
     dlg.showModal();
     const items = await ST.list();
-    ul.innerHTML = items.length ? items.map(it => `<li><div><b>${esc(it.name)}</b><div class="src">${it.sources.map(s => s === 'server' ? '伺服器' : '瀏覽器').join(' + ')} · ${esc(it.savedAt ? new Date(it.savedAt).toLocaleString() : '')}</div></div>
-      <span><button type="button" data-open="${esc(it.name)}">開啟</button> <button type="button" data-del="${esc(it.name)}">刪除</button></span></li>`).join('')
-      : '<li class="muted">尚未儲存任何圖。</li>';
+    ul.innerHTML = items.length ? items.map(it => `<li><div><b>${esc(it.name)}</b><div class="src">${it.sources.map(s => s === 'server' ? 'Server' : 'Browser').join(' + ')} · ${esc(it.savedAt ? new Date(it.savedAt).toLocaleString() : '')}</div></div>
+      <span><button type="button" data-open="${esc(it.name)}">Open</button> <button type="button" data-del="${esc(it.name)}">Delete</button></span></li>`).join('')
+      : '<li class="muted">No saved diagrams.</li>';
   }
   $('#saved-list').addEventListener('click', async e => {
     const o = e.target.dataset.open, d = e.target.dataset.del;
@@ -928,7 +928,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
           $('#open-dialog').close();
         }
       } catch (err) { toast(err.message); }
-    } else if (d && confirm(`刪除「${d}」？`)) {
+    } else if (d && confirm(`Delete "${d}"?`)) {
       await ST.remove(d); openDialog();
     }
   });
@@ -943,18 +943,18 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
         sampleSel.value = '';
         lastSampleValue = '';
       }
-    } catch (err) { toast('JSON 格式錯誤：' + err.message, 5000); }
+    } catch (err) { toast('Invalid JSON: ' + err.message, 5000); }
   });
 
   function runAutoLayout() {
-    if (state.doc.meta.layoutState === 'modified' && !confirm('重新自動排版會覆蓋目前的手動調整（可用「復原」還原）。確定？')) return;
+    if (state.doc.meta.layoutState === 'modified' && !confirm('Run automatic layout and replace manual positions? You can undo this change.')) return;
     let info;
     mutate(() => {
       info = M.autoLayout(state.doc, layoutOptions());
       state.doc.meta.autoMetrics = AL.computeMetrics(state.doc);
     }, { keepState: true });
     fit();
-    toast(`智慧排版完成：${state.doc.meta.autoMetrics.crossings} 個交叉、${info.layers} 層，評估 ${info.candidatesEvaluated} 種泳道順序（${info.timeMs} ms）`, 4500);
+    toast(`Automatic layout: ${state.doc.meta.autoMetrics.crossings} crossings, ${info.layers} layers, ${info.candidatesEvaluated} swimlane orders evaluated (${info.timeMs} ms).`, 4500);
   }
 
   /**
@@ -966,11 +966,11 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     const src = state.doc.meta.source;
     if (!src || !src.processAlgebra) return;
     let fresh;
-    try { fresh = M.prepare(UML.fromProcessAlgebra(src.processAlgebra, src.context, 'structured')).doc; } catch (err) { toast('結構化排版失敗：' + err.message, 5000); return; }
+    try { fresh = M.prepare(UML.fromProcessAlgebra(src.processAlgebra, src.context, 'structured')).doc; } catch (err) { toast('Structured layout failed: ' + err.message, 5000); return; }
     const doc = state.doc;
     const ids = list => list.map(o => o.id).sort().join('\u0001');
     const same = ids(doc.nodes) === ids(fresh.nodes) && ids(doc.edges) === ids(fresh.edges) && ids(doc.lanes) === ids(fresh.lanes);
-    if (!same && !confirm('圖的結構已和原本的程序代數不同（新增或刪除過節點、連線或泳道）。結構化排版會依程序代數重建整張圖，之後加入的元素會消失（可用「復原」還原）。確定？')) return;
+    if (!same && !confirm('Rebuild the diagram from its original process algebra? This removes elements added since import. You can undo this change.')) return;
     mutate(() => {
       if (same) {
         for (const l of doc.lanes) { const f = M.laneById(fresh, l.id); l.order = f.order; l.width = f.width; }
@@ -988,7 +988,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
       delete state.doc.meta.autoMetrics;
     }, { keepState: true });
     validateSelection(); renderProps(); fit();
-    toast('已套用結構化排版（PrettyAD）');
+    toast('Applied structured layout (PrettyAD).');
   }
 
   // ------------------------------------------------- process algebra --
@@ -1002,7 +1002,7 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
   function openPADialog(index) {
     const sel = $('#pa-example');
     if (!sel.options.length) {
-      let h = '<option value="">（自行輸入）</option>', cat = null;
+      let h = '<option value="">Enter manually</option>', cat = null;
       UML.examples().forEach((ex, i) => {
         if (ex.category !== cat) { if (cat !== null) h += '</optgroup>'; cat = ex.category; h += `<optgroup label="${esc(cat)}">`; }
         h += `<option value="${i}">${esc(ex.name)}</option>`;
@@ -1018,8 +1018,8 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
   function loadProcessAlgebra(source, context, layout, name, loadOpts) {
     let input;
     try { input = UML.fromProcessAlgebra(source, context, layout); } catch (err) {
-      const where = err.line ? `（第 ${err.line} 行第 ${err.column} 欄）` : '';
-      return { error: `${err.stage === 'parse' || err.line ? '語法錯誤' : '語意錯誤'}${where}：${err.message}` };
+      const where = err.line ? ` (line ${err.line}, column ${err.column})` : '';
+      return { error: `${err.stage === 'parse' || err.line ? 'Syntax error' : 'Semantic error'}${where}: ${err.message}` };
     }
     loadInput(input, name, true, loadOpts);
     state.doc.meta.layoutState = layout === 'structured' ? 'structured' : 'auto';
@@ -1027,14 +1027,14 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
     updateStatus();
     clearTimeout(metricsTimer);
     renderMetrics();
-    toast(layout === 'structured' ? '已由程序代數建立（結構化排版 PrettyAD）' : '已由程序代數建立（智慧初始排版）', 4000);
+    toast(layout === 'structured' ? 'Created from process algebra with PrettyAD structured layout.' : 'Created from process algebra with automatic layout.', 4000);
     return { ok: true };
   }
   $('#pa-load').addEventListener('click', () => {
     let context = {};
     const raw = $('#pa-context').value.trim();
     if (raw) {
-      try { context = JSON.parse(raw); } catch (err) { $('#pa-error').textContent = '互動定義不是合法的 JSON：' + err.message; return; }
+      try { context = JSON.parse(raw); } catch (err) { $('#pa-error').textContent = 'Invalid interaction definitions JSON: ' + err.message; return; }
     }
     if (!confirmDiscard()) return;
     const layout = ($('input[name=pa-layout]:checked') || {}).value || 'structured';
@@ -1067,14 +1067,14 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
       case 'mode-add-node': setMode(state.mode === 'addNode' ? 'select' : 'addNode'); break;
       case 'mode-connect': setMode(state.mode === 'connect' ? 'select' : 'connect'); break;
       case 'add-lane': {
-        const l = mutate(() => M.addLane(state.doc, '新泳道 ' + (state.doc.lanes.length + 1)));
+        const l = mutate(() => M.addLane(state.doc, 'New Swimlane ' + (state.doc.lanes.length + 1)));
         select('lane', l.id); render(); focusField('name');
         break;
       }
       case 'add-note': {
         const s = state.sel;
         const attach = s && (s.kind === 'node' || s.kind === 'region') ? s.id : undefined;
-        const q = mutate(() => M.addNote(state.doc, { text: '註解', attachTo: attach }));
+        const q = mutate(() => M.addNote(state.doc, { text: 'Note', attachTo: attach }));
         select('note', q.id); render(); focusField('text');
         break;
       }
@@ -1094,9 +1094,9 @@ window.mountActivityEditor = function mountActivityEditor(rootEl, options) {
   });
   const sampleSel = $('#sample-select');
   let lastSampleValue = 'order-fulfilment';
-  sampleSel.innerHTML = '<option value="">—</option><optgroup label="圖資料（智慧初始排版）">' +
+  sampleSel.innerHTML = '<option value="">—</option><optgroup label="Graph Data (Automatic Layout)">' +
     SAMPLES.list.map(s => `<option value="${s.name}">${esc(s.title)}</option>`).join('') + '</optgroup>' +
-    '<optgroup label="程序代數範例（結構化排版）">' +
+    '<optgroup label="Process Algebra Presets (Structured Layout)">' +
     PA_EXAMPLES.map(ex => `<option value="pa:${UML.examples().indexOf(ex)}">${esc(ex.name)}</option>`).join('') + '</optgroup>';
   function loadSample(value) {
     if (value.startsWith('pa:')) {

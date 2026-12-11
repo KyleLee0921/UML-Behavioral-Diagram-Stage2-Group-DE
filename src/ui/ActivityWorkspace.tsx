@@ -82,101 +82,101 @@ export const ActivityWorkspace = forwardRef<DiagramWorkspaceHandle, ActivityWork
 
     return (
       <div ref={rootRef} className="workspace activity-workspace">
-        <nav className="toolbar" role="toolbar" aria-label="活動圖工具列">
+        <nav className="toolbar" role="toolbar" aria-label="Activity diagram toolbar">
           <div className="toolbar-group">
             <select
               id="sample-select"
-              aria-label="活動圖範例"
-              title="載入範例：圖資料以智慧排版、程序代數以結構化排版"
+              aria-label="Activity diagram preset"
+              title="Load a preset with automatic or structured layout"
             />
             <button
               type="button"
               data-action="process-algebra"
-              title="由程序代數（process algebra）與互動定義建立圖"
+              title="Create a diagram from process algebra and interaction definitions"
             >
-              程序代數…
+              Process Algebra…
             </button>
-            <button type="button" data-action="random" title="產生隨機圖（30 節點 / 40 連線 / 4 泳道）">
-              隨機圖
+            <button type="button" data-action="random" title="Generate a random graph with 30 nodes, 40 edges, and 4 swimlanes">
+              Random Graph
             </button>
           </div>
 
           <div className="toolbar-group">
-            <button type="button" data-action="save" className="btn-accent" title="儲存至瀏覽器 localStorage">
+            <button type="button" data-action="save" className="btn-accent" title="Save to browser storage">
               Save to Browser
             </button>
-            <button type="button" data-action="open" title="開啟瀏覽器中已儲存的活動圖">
-              開啟瀏覽器存檔
+            <button type="button" data-action="open" title="Open an activity diagram from browser storage">
+              Open Browser Save
             </button>
-            <button type="button" data-action="import" title="開啟 JSON（有座標則還原，無座標則自動排版）">
+            <button type="button" data-action="import" title="Open JSON and restore saved positions or apply automatic layout">
               Open JSON
             </button>
-            <button type="button" data-save-json data-action="export-json" title="下載活動圖 JSON 存檔 (Ctrl+S)">
+            <button type="button" data-save-json data-action="export-json" title="Download activity diagram JSON (Ctrl+S)">
               Save JSON
             </button>
-            <button type="button" data-action="export-svg" title="下載 SVG 圖片">
+            <button type="button" data-action="export-svg" title="Download SVG">
               Export SVG
             </button>
-            <button type="button" data-action="export-png" title="下載 PNG 圖片">
+            <button type="button" data-action="export-png" title="Download PNG">
               PNG
             </button>
           </div>
 
           <div className="toolbar-group">
-            <button type="button" data-action="auto-layout" title="重新執行智慧初始排版（泳道感知 Sugiyama）">
+            <button type="button" data-action="auto-layout" title="Apply swimlane-aware Sugiyama layout again">
               Auto Layout
             </button>
             <button
               type="button"
               data-action="structured-layout"
-              title="依原本的程序代數套用 PrettyAD 結構化排版"
+              title="Apply PrettyAD structured layout from the original process algebra"
               hidden
             >
-              結構化排版
+              Structured Layout
             </button>
-            <label className="act-check" title="自動排版時一併搜尋最佳泳道順序">
-              <input type="checkbox" id="opt-lanes" defaultChecked /> 最佳化泳道
+            <label className="act-check" title="Find the best swimlane order during automatic layout">
+              <input type="checkbox" id="opt-lanes" defaultChecked /> Optimize swimlanes
             </label>
           </div>
 
           <div className="toolbar-group">
-            <button type="button" data-action="mode-add-node" data-mode="addNode" title="點擊泳道放置新節點">
-              + 節點
+            <button type="button" data-action="mode-add-node" data-mode="addNode" title="Click a swimlane to place a node">
+              + Node
             </button>
-            <button type="button" data-action="mode-connect" data-mode="connect" title="依序點擊起點與終點節點">
-              + 連線
+            <button type="button" data-action="mode-connect" data-mode="connect" title="Click the source node, then the target node">
+              + Edge
             </button>
-            <button type="button" data-action="add-lane" title="新增泳道">
-              + 泳道
+            <button type="button" data-action="add-lane" title="Add swimlane">
+              + Swimlane
             </button>
-            <button type="button" data-action="add-note" title="新增註解">
-              + 註解
+            <button type="button" data-action="add-note" title="Add note">
+              + Note
             </button>
-            <button type="button" data-action="delete" title="刪除選取項目 (Delete)">
-              刪除
-            </button>
-          </div>
-
-          <div className="toolbar-group">
-            <button type="button" data-action="undo" title="復原 (Ctrl+Z)">
-              復原
-            </button>
-            <button type="button" data-action="redo" title="重做 (Ctrl+Y)">
-              重做
+            <button type="button" data-action="delete" title="Delete selection (Delete)">
+              Delete
             </button>
           </div>
 
           <div className="toolbar-group">
-            <button type="button" data-action="zoom-out" title="縮小">
+            <button type="button" data-action="undo" title="Undo (Ctrl+Z)">
+              Undo
+            </button>
+            <button type="button" data-action="redo" title="Redo (Ctrl+Y)">
+              Redo
+            </button>
+          </div>
+
+          <div className="toolbar-group">
+            <button type="button" data-action="zoom-out" title="Zoom out">
               −
             </button>
-            <span id="zoom-label" className="zoom-badge" aria-label="活動圖縮放比例">
+            <span id="zoom-label" className="zoom-badge" aria-label="Activity diagram zoom level">
               100%
             </span>
-            <button type="button" data-action="zoom-in" title="放大">
+            <button type="button" data-action="zoom-in" title="Zoom in">
               +
             </button>
-            <button type="button" data-action="fit" title="縮放至符合視窗">
+            <button type="button" data-action="fit" title="Fit the diagram to the viewport">
               Fit to View
             </button>
           </div>
@@ -192,32 +192,32 @@ export const ActivityWorkspace = forwardRef<DiagramWorkspaceHandle, ActivityWork
             />
             <div id="mode-hint" hidden />
             <div id="toast" role="status" aria-live="polite" />
-            {loadError && <div className="act-load-error">活動圖引擎載入失敗：{loadError}</div>}
+            {loadError && <div className="act-load-error">Could not load the activity engine: {loadError}</div>}
           </div>
 
           <aside id="sidebar">
             <section>
-              <h2>活動圖文件</h2>
+              <h2>Activity Diagram Document</h2>
               <div className="row">
-                <label htmlFor="doc-name">名稱</label>
+                <label htmlFor="doc-name">Name</label>
                 <input id="doc-name" type="text" spellCheck={false} />
               </div>
               <div id="doc-status" className="muted small" />
             </section>
             <section id="props" />
             <section>
-              <h2>排版品質指標</h2>
+              <h2>Layout Metrics</h2>
               <table id="metrics" className="metrics" />
               <div id="layout-info" className="muted small" />
             </section>
             <section className="help">
-              <h2>操作說明</h2>
+              <h2>Controls</h2>
               <ul>
-                <li>拖曳<b>節點</b>移動；拖到其他泳道即改變所屬泳道並即時更新屬性欄</li>
-                <li>拖曳<b>泳道標題</b>重排泳道順序，或拖曳右邊界調整寬度</li>
-                <li>點選<b>連線</b>拖曳方形把手調整正交折線；從節點下方圓點拖曳快速連線</li>
-                <li>右側面板可切換 17 種 UML 節點類型、Pin、Guard 與連線種類</li>
-                <li>支援 Ctrl+S 下載 JSON、Ctrl+Z / Ctrl+Y 復原重做、Delete 刪除</li>
+                <li>Drag a <b>node</b> to move it or assign it to a different swimlane.</li>
+                <li>Drag a <b>swimlane header</b> to reorder it or drag its right edge to resize it.</li>
+                <li>Select an <b>edge</b> and drag its square handles to reroute it. Drag from the circle beneath a node to connect it.</li>
+                <li>Use the properties panel to edit UML node types, pins, guards, and edge types.</li>
+                <li>Use Ctrl+S to download JSON, Ctrl+Z or Ctrl+Y to undo or redo, and Delete to remove the selection.</li>
               </ul>
             </section>
           </aside>
@@ -226,51 +226,51 @@ export const ActivityWorkspace = forwardRef<DiagramWorkspaceHandle, ActivityWork
         <footer className="status-bar">
           <span role="status" className={loadError ? 'error' : undefined}>
             {loadError
-              ? `載入失敗：${loadError}`
+              ? `Load failed: ${loadError}`
               : ready
-                ? 'Activity Diagram 引擎已就緒（PrettyAD UML 渲染＋泳道感知 Sugiyama）。'
-                : '正在載入 Activity Diagram 引擎…'}
+                ? 'Activity diagram editor ready.'
+                : 'Loading the activity diagram editor…'}
           </span>
           <span className="mode-hint">
-            33 組範例與程序代數匯入 · 支援 Undo/Redo · 支援 JSON / SVG / PNG 匯出
+            33 presets, process algebra import, undo and redo, and JSON, SVG, or PNG export
           </span>
         </footer>
 
         <dialog id="open-dialog">
           <form method="dialog">
-            <h2>開啟已儲存的活動圖</h2>
+            <h2>Saved Activity Diagrams</h2>
             <ul id="saved-list" />
             <div className="dialog-actions">
-              <button value="cancel">關閉</button>
+              <button value="cancel">Close</button>
             </div>
           </form>
         </dialog>
 
         <dialog id="pa-dialog">
           <form method="dialog" className="pa-form">
-            <h2>由程序代數建立活動圖</h2>
+            <h2>Create Activity Diagram from Process Algebra</h2>
             <div className="row wide">
-              <label htmlFor="pa-example">範例</label>
+              <label htmlFor="pa-example">Preset</label>
               <select id="pa-example" />
             </div>
-            <label htmlFor="pa-source">程序代數（process algebra）</label>
+            <label htmlFor="pa-source">Process algebra</label>
             <textarea id="pa-source" rows={6} spellCheck={false} />
-            <label htmlFor="pa-context">互動定義 Interaction definitions（JSON）</label>
+            <label htmlFor="pa-context">Interaction definitions (JSON)</label>
             <textarea id="pa-context" rows={8} spellCheck={false} />
             <fieldset>
-              <legend>初始排版</legend>
+              <legend>Initial layout</legend>
               <label>
-                <input type="radio" name="pa-layout" value="structured" defaultChecked /> 結構化排版（PrettyAD：迴圈、區域、物件流）
+                <input type="radio" name="pa-layout" value="structured" defaultChecked /> Structured layout (PrettyAD: loops, regions, and object flows)
               </label>
               <label>
-                <input type="radio" name="pa-layout" value="smart" /> 智慧排版（泳道最佳化 Sugiyama）
+                <input type="radio" name="pa-layout" value="smart" /> Automatic layout (swimlane-aware Sugiyama)
               </label>
             </fieldset>
             <div id="pa-error" className="error" role="alert" />
             <div className="dialog-actions">
-              <button value="cancel">取消</button>
+              <button value="cancel">Cancel</button>
               <button type="button" id="pa-load" className="primary">
-                建立
+                Create
               </button>
             </div>
           </form>

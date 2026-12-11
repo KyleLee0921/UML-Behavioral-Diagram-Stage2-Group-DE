@@ -16,9 +16,9 @@ describe('Stage 2 Unified App Shell & Static Asset Integrity', () => {
     expect(html).toContain('Sequence Diagram');
     expect(html).toContain('Activity Diagram');
     expect(html).toContain('Open File (Smart)');
-    expect(html).toContain('aria-label="狀態機工具列"');
-    expect(html).toContain('aria-label="循序圖工具列"');
-    expect(html).toContain('aria-label="活動圖工具列"');
+    expect(html).toContain('aria-label="State machine toolbar"');
+    expect(html).toContain('aria-label="Sequence diagram toolbar"');
+    expect(html).toContain('aria-label="Activity diagram toolbar"');
     expect(html.match(/data-save-json/g)).toHaveLength(3);
     expect(html.match(/Save to Browser/g)?.length).toBeGreaterThanOrEqual(3);
   });
